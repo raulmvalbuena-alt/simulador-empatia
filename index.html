@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-/XK18iyhrX2Y1mxN+aZaL5tpOPmH2Iv92BCGMfRb+zo=' 'sha256-4k1LguX4o1o0fq4XurOCqA1nWMi1nqxg3v80l4BWrP0=' 'sha256-YGeXT5E9xrZgQ+np3gMQt10MPzkGQaOfYUUbiY4loOg='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-yOPm1ldlkfs85WdWjdx2j+eeEDarz+sIk8c37oQRShk=' 'sha256-4k1LguX4o1o0fq4XurOCqA1nWMi1nqxg3v80l4BWrP0=' 'sha256-YGeXT5E9xrZgQ+np3gMQt10MPzkGQaOfYUUbiY4loOg='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulador de empatía · Urgencias</title>
@@ -1264,6 +1264,10 @@ function anamConnect(c, sid) {
       const d = await fnJSON("anam", { caseId: c.id });
       if (sid !== FACE.sid) return false;
       const client = anamMod.createClient(d.session_token, { disableInputAudio: true, metrics: { disableClientMetrics: true } });
+      // Anam manda la voz dentro del vídeo, y el vídeo va silenciado: la voz se pasa al reproductor de audio
+      client.addListener(anamMod.AnamEvent.AUDIO_STREAM_STARTED, s => {
+        try { const au = $("simliAudio"); au.srcObject = new MediaStream(s.getAudioTracks()); au.muted = false; au.play().catch(() => {}); } catch (e) {}
+      });
       client.addListener(anamMod.AnamEvent.CONNECTION_CLOSED, () => { if (FACE.client && FACE.client.anam === client) faceFallback("La cara realista se ha desconectado; sigue con el dibujo."); });
       let stream = null;
       const cl = {
@@ -1275,7 +1279,7 @@ function anamConnect(c, sid) {
       };
       FACE.client = cl;
       FACE.style = d.style || "neutral";
-      await client.streamToVideoAndAudioElements("simliVideo", "simliAudio");
+      await client.streamToVideoElement("simliVideo");
       if (sid !== FACE.sid) { cl.stop(); return false; }
       stream = client.createAgentAudioInputStream({ encoding: "pcm_s16le", sampleRate: 24000, channels: 1 });
       FACE.live = true;
@@ -1322,6 +1326,7 @@ function faceDisconnect() {
   const h = $("avatarHolder"); if (h) h.classList.remove("live");
   if ($("frameBtn")) { $("frameBtn").classList.add("hidden"); $("frameCtl").classList.add("hidden"); }
   if (cl) { try { cl.stop(); } catch (e) {} }
+  if (cl && cl.anam) { try { $("simliAudio").srcObject = null; } catch (e) {} }
 }
 /* Encuadre de cada cara dentro del círculo (lo ajusta Docencia una vez y se guarda para todos) */
 function frameOf(id) {

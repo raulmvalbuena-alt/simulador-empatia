@@ -14,7 +14,7 @@ csp = "; ".join([
     "img-src 'self' data: blob:",
     "media-src 'self' data: blob:",
     # Simli (cara realista, prueba de Docencia): señal y vídeo
-    f"connect-src 'self' {SB} {SB.replace('https', 'wss')} https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud",
+    f"connect-src 'self' {SB} {SB.replace('https', 'wss')} https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai",
     "manifest-src 'self'", "worker-src 'self'",
     "base-uri 'none'", "form-action 'self'", "object-src 'none'",
 ])

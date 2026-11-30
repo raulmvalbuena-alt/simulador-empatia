@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-7Wr+lD4S05SpdptPtnD0UzeKMZznyJSYo5wsDIyO8y4=' 'sha256-u20BCsQZe4F96c9i/ruLroLvo4gl2zDLxKeAg1/2t2E=' 'sha256-I51iAp6WbIG+FCWo3dXaZE+LQye7wbGXq1JYDF0IzVM='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-/XK18iyhrX2Y1mxN+aZaL5tpOPmH2Iv92BCGMfRb+zo=' 'sha256-4k1LguX4o1o0fq4XurOCqA1nWMi1nqxg3v80l4BWrP0=' 'sha256-YGeXT5E9xrZgQ+np3gMQt10MPzkGQaOfYUUbiY4loOg='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulador de empatía · Urgencias</title>
@@ -843,10 +843,11 @@ main { padding-bottom: 24px; max-width: 1240px; }
         <div class="group hidden" id="faceGroup">
           <span class="group-label" id="lblFace">Cara del personaje <span class="hint-i">· prueba, solo Docencia</span></span>
           <div class="seg" id="faceSeg" role="group" aria-labelledby="lblFace">
-            <button type="button" data-face="on">Realista</button>
+            <button type="button" data-face="anam">Anam</button>
+            <button type="button" data-face="on">Simli</button>
             <button type="button" data-face="off">Dibujo</button>
           </div>
-          <div class="help">La realista usa minutos de la cuenta de Simli.</div>
+          <div class="help">Anam y Simli son caras realistas y usan minutos de su cuenta. Anam cambia el gesto según la emoción (prueba: en el plan gratuito corta a los 3 minutos).</div>
         </div>
       </details>
       <div class="side-cta">
@@ -1211,7 +1212,8 @@ function makeTTS() {
    vídeo con los labios sincronizados. Si algo falla, se vuelve al dibujo y a la voz normal. */
 const FACE_BY_CASE = { box: "3bad681f-1b4a-4507-bc54-fbc675c191b7", masa: "5a83913c-411b-4afd-8432-b7d685e2aee6", via: "80459b57-2d66-4ca7-8682-59e1c649bc53", admision: "99767950-9d68-4783-a305-9118006d3363", pcr: "1d032d8b-0cff-4156-9f0d-f001f0738d9c", torax: "9fcd5739-bf66-49a5-b525-d02d7f0bc2fc", antibiotico: "f735e62c-dce7-4c0b-8e85-1c7e21774c45", identificacion: "03ce3ee8-db97-4150-a333-8f643d48fee9" };
 const FACE = { client: null, ready: null, live: false, onSilent: null, sid: 0, why: "", blocked: "" };
-const faceWanted = () => !!(state.profile && state.profile.is_admin) && (() => { try { return localStorage.getItem("faceMode") !== "off"; } catch (e) { return true; } })();
+const faceMode = () => { try { return localStorage.getItem("faceMode") || "on"; } catch (e) { return "on"; } };
+const faceWanted = () => !!(state.profile && state.profile.is_admin) && faceMode() !== "off";
 const faceActive = () => FACE.live && !!FACE.client;
 let simliMod = null;
 function faceConnect(c) {
@@ -1220,6 +1222,8 @@ function faceConnect(c) {
   const sid = ++FACE.sid;
   FACE.why = ""; FACE.blocked = "";
   try { $("simliAudio").play().catch(() => {}); } catch (e) {}
+  if (faceMode() === "anam") { anamConnect(c, sid); return; }
+  FACE.kind = "simli";
   FACE.ready = (async () => {
     try {
       simliMod = simliMod || await import("./vendor/simli-client.js");
@@ -1248,6 +1252,57 @@ function faceConnect(c) {
       return false;
     }
   })();
+}
+/* Anam (prueba): solo pone la cara; el audio sigue siendo nuestra voz (24 kHz, sin convertir).
+   La emoción del personaje se le pasa como "nota de dirección" en cada turno. */
+let anamMod = null;
+function anamConnect(c, sid) {
+  FACE.kind = "anam";
+  FACE.ready = (async () => {
+    try {
+      anamMod = anamMod || await import("./vendor/anam-client.js");
+      const d = await fnJSON("anam", { caseId: c.id });
+      if (sid !== FACE.sid) return false;
+      const client = anamMod.createClient(d.session_token, { disableInputAudio: true, metrics: { disableClientMetrics: true } });
+      client.addListener(anamMod.AnamEvent.CONNECTION_CLOSED, () => { if (FACE.client && FACE.client.anam === client) faceFallback("La cara realista se ha desconectado; sigue con el dibujo."); });
+      let stream = null;
+      const cl = {
+        anam: client,
+        sendAudioData(bytes) { if (stream) stream.sendAudioChunk(bytes); },
+        endTurn() { if (stream) { try { stream.endSequence(); } catch (e) {} } },
+        ClearBuffer() { try { client.interruptPersona(); } catch (e) {} this.endTurn(); },
+        stop() { try { client.stopStreaming(); } catch (e) {} },
+      };
+      FACE.client = cl;
+      FACE.style = d.style || "neutral";
+      await client.streamToVideoAndAudioElements("simliVideo", "simliAudio");
+      if (sid !== FACE.sid) { cl.stop(); return false; }
+      stream = client.createAgentAudioInputStream({ encoding: "pcm_s16le", sampleRate: 24000, channels: 1 });
+      FACE.live = true;
+      FACE.faceId = d.faceId;
+      applyFrame();
+      $("simliVideo").addEventListener("resize", () => applyFrame(), { once: true });
+      $("avatarHolder").classList.add("live");
+      $("frameBtn").classList.remove("hidden");
+      return true;
+    } catch (e) {
+      console.warn("anam", e);
+      const why = FACE.blocked ? "el navegador ha bloqueado la conexión con " + FACE.blocked : (FACE.why || (e && (e.message || e.detail)) || String(e));
+      if (sid === FACE.sid) faceFallback("No se ha podido cargar la cara realista (" + String(why).slice(0, 160) + "); sigue con el dibujo.", true);
+      return false;
+    }
+  })();
+}
+// Emoción (0–10) → gesto de Anam. Enfado sube a "angry"; miedo o angustia a "distressed"; calmado, "warm".
+function faceCueTag() {
+  const e = state.emotion ?? 5, strong = FACE.style === "distressed" ? "distressed" : "angry";
+  if (e >= 7) return strong;
+  if (e >= 3) return strong === "angry" && e >= 5 ? "angry" : "concerned";
+  return "warm";
+}
+function faceCue(now) {
+  if (FACE.kind !== "anam" || !faceActive()) return;
+  try { FACE.client.anam.sendDirectorNoteCue(faceCueTag(), now ? { inSeconds: 0 } : { atSeconds: 0 }); } catch (e) {}
 }
 function faceFallback(msg, always) {
   const had = FACE.live || FACE.client;
@@ -1298,18 +1353,22 @@ async function faceWait(ms = 7000) {
 }
 // Destino del audio cuando hay cara: 24 kHz de OpenAI → 16 kHz que pide Simli, en trozos de ~0,19 s
 function faceSink() {
-  let out = new Uint8Array(0), endAt = 0;
+  // Simli pide 16 kHz; Anam trabaja a 24 kHz, la misma tasa de nuestra voz (no hay que convertir)
+  const anam = FACE.kind === "anam", bps = anam ? 48000 : 32000, chunk = anam ? 9600 : 6000;
+  let out = new Uint8Array(0), endAt = 0, first = true;
   const send = force => {
-    while (out.length >= 6000 || (force && out.length >= 2)) {
-      const n = Math.min(6000, out.length) & ~1;
+    while (out.length >= chunk || (force && out.length >= 2)) {
+      const n = Math.min(chunk, out.length) & ~1;
       const cl = FACE.client;
+      if (cl && first && anam) { first = false; faceCue(false); }
       if (cl) { try { cl.sendAudioData(out.slice(0, n)); } catch (e) {} }
-      endAt = Math.max(endAt, performance.now() + 350) + (n / 32000) * 1000;
+      endAt = Math.max(endAt, performance.now() + (anam ? 600 : 350)) + (n / bps) * 1000;
       out = out.slice(n);
     }
   };
   return {
     resampler() {
+      if (anam) return int16 => Array.from(int16);
       let buf = new Float32Array(0), pos = 0;
       return int16 => {
         const nb = new Float32Array(buf.length + int16.length); nb.set(buf); nb.set(int16, buf.length); buf = nb;
@@ -1325,13 +1384,13 @@ function faceSink() {
       const m = new Uint8Array(out.length + b.length); m.set(out); m.set(b, out.length); out = m;
       send(false);
     },
-    flush() { send(true); },
+    flush() { send(true); if (anam && FACE.client && FACE.client.endTurn) FACE.client.endTurn(); },
     // Termina cuando Simli avisa de silencio después del final previsto (o por tiempo, por si no avisa)
     idle() {
       return new Promise(res => {
         let done = false;
         const fin = () => { if (done) return; done = true; FACE.onSilent = null; clearTimeout(to); res(); };
-        const to = setTimeout(fin, Math.max(600, endAt - performance.now() + 2500));
+        const to = setTimeout(fin, Math.max(600, endAt - performance.now() + (anam ? 700 : 2500)));
         FACE.onSilent = () => { if (performance.now() >= endAt - 700) fin(); };
       });
     },
@@ -2314,6 +2373,7 @@ function addMsg(kind, text, extra) {
 }
 function setEmotion(v, why, delta) {
   state.emotion = Math.max(0, Math.min(10, Math.round(v)));
+  faceCue(true);
   const c = currentCase();
   $("avatarWrap").innerHTML = avatarHTML(c, state.emotion);
   const stg = document.querySelector(".stage");
@@ -3135,7 +3195,8 @@ window.startSession = function () {
 $("startBtn").onclick = () => window.startSession();
 function drawFaceSeg() {
   const on = faceWanted();
-  document.querySelectorAll("#faceSeg button").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.face === "on") === on)));
+  const m = on ? faceMode() : "off";
+  document.querySelectorAll("#faceSeg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.face === m)));
 }
 document.querySelectorAll("#faceSeg button").forEach(b => b.onclick = () => { try { localStorage.setItem("faceMode", b.dataset.face); } catch (e) {} drawFaceSeg(); });
 window.addEventListener("pagehide", () => faceDisconnect());

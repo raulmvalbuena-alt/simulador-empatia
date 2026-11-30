@@ -65,8 +65,8 @@ button { cursor: pointer; }
 
 header.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; flex-wrap: wrap; }
 .brand { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-weight: 700; font-size: 17px; }
-.brand-mark { width: 28px; height: 28px; border-radius: 8px; background: var(--accent); display: grid; place-items: center; }
-.brand-mark svg { width: 18px; height: 18px; }
+.brand-mark { width: 32px; height: 32px; border-radius: 9px; display: block; flex: none; }
+.login-logo { width: 88px; height: 88px; border-radius: 22px; display: block; margin: 0 auto 6px; }
 .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600; background: var(--accent-soft); color: var(--accent); }
 .top-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .theme-seg { display: flex; gap: 2px; background: var(--sunk); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
@@ -601,7 +601,7 @@ main { padding-bottom: 24px; max-width: 1240px; }
 </head>
 <body>
 <header class="top">
-  <div class="brand" id="brand" role="button" tabindex="0" title="Volver al inicio" style="cursor:pointer"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#FFFDFA" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>Simulador de empatía · Urgencias</div>
+  <div class="brand" id="brand" role="button" tabindex="0" title="Volver al inicio" style="cursor:pointer"><img class="brand-mark" src="icons/icon-192.png" alt="" aria-hidden="true">Simulador de empatía · Urgencias</div>
   <div class="top-right">
     <div class="theme-seg" id="themeSeg" role="group" aria-label="Tema de la pantalla">
       <button type="button" data-t="light" aria-pressed="false" title="Fondo claro"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg><span>Claro</span></button>
@@ -627,6 +627,7 @@ main { padding-bottom: 24px; max-width: 1240px; }
   <!-- ACCESO -->
   <section id="viewLogin" class="auth hidden">
     <div class="card">
+      <img class="login-logo" src="icons/icon-192.png" alt="Logo del simulador de empatía">
       <h1>Entra en el simulador</h1>
       <p>Usa el email con el que te dieron de alta y tu contraseña.</p>
       <form id="loginForm" class="auth" style="margin:0; gap:12px" novalidate>

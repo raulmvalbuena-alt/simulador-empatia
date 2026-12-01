@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-mxdpqWtl87k/Tvl5l845nvipnnr0eNaCGP3e65F8uig=' 'sha256-VDinEggS1xDRt+rww0ZVWqV939EIKQM5kMvgwn+fPuU=' 'sha256-+mc94nhZIelRYuFdkWyp0Y2DCPxvYRCKe+bwWFr5OsY='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://lab.anam.ai; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-mxdpqWtl87k/Tvl5l845nvipnnr0eNaCGP3e65F8uig=' 'sha256-J2kbri9vyP1hcmiOzUZmZ75nY3O5J0RvxDRyFlP8PmM=' 'sha256-+mc94nhZIelRYuFdkWyp0Y2DCPxvYRCKe+bwWFr5OsY='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://lab.anam.ai; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulador de empatía · Urgencias</title>
@@ -705,6 +705,44 @@ h1, h2, h3 { letter-spacing: -0.01em; }
   .avatar-holder { height: clamp(180px, 29vh, 340px); }
   .caption { font-size: 16px; padding: 10px 14px; }
 }
+
+/* Elegir caso v2 */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.setup .intro .lede, .setup .step-h .step-n { display: none; }
+.setup .intro { margin-bottom: 10px; }
+.who-box { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; margin: 0 0 -6px; }
+.who-box summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 14px; font-size: 14px; color: var(--muted); min-height: 44px; }
+.who-box summary::-webkit-details-marker { display: none; }
+.who-box .who-sum { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who-box .who-edit { color: var(--accent); font-weight: 600; flex: none; }
+.who-box[open] summary { border-bottom: 1px solid var(--line); }
+.who-box[open] .who-edit { visibility: hidden; }
+.who-box .who-row, .who-box .fw-line { padding: 12px 14px; margin: 0; }
+.who-box .fw-line { padding-top: 0; }
+.setup .who-box + .step { margin-top: 0; padding-top: 0; }
+.fam-chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 14px; scrollbar-width: none; }
+.fam-chips button { flex: none; height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid #C9D3D6; background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; }
+.fam-chips button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.setup .case-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+.setup .case.cv { display: flex; flex-direction: row; align-items: center; gap: 14px; text-align: left; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: none; transform: none; }
+.setup .case.cv[aria-pressed="true"] { border: 2px solid var(--accent); padding: 13px; }
+.setup .case.cv.off { opacity: .55; }
+.cv-face { width: 64px; height: 64px; border-radius: 12px; background: #E6EEEE; overflow: hidden; flex: none; display: block; }
+.cv-face svg { width: 100%; height: 100%; display: block; }
+.cv-txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.cv-k { font-size: 12px; font-weight: 600; color: var(--accent); letter-spacing: .04em; text-transform: uppercase; }
+.cv-t { font-size: 17px; font-weight: 700; line-height: 1.25; color: var(--ink); }
+.cv-m { font-size: 13px; color: var(--muted); }
+.cv-m b { color: var(--ink); font-weight: 600; }
+.setup-bar { display: none; }
+@media (min-width: 1001px) { .setup .case-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1000px) {
+  .setup-bar { display: flex; flex-direction: column; gap: 10px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: var(--surface); border-top: 1px solid var(--line); padding: 12px 20px calc(16px + env(safe-area-inset-bottom)); }
+  .setup-bar .sb-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--muted); gap: 10px; }
+  .setup-bar .sb-edit { border: 0; background: none; color: var(--accent); font: inherit; font-weight: 600; text-decoration: underline; padding: 6px 0; cursor: pointer; }
+  .setup-bar .btn { width: 100%; height: 52px; }
+  .setup .setup-main { padding-bottom: 150px; }
+}
 </style>
 </head>
 <body>
@@ -898,8 +936,8 @@ h1, h2, h3 { letter-spacing: -0.01em; }
         <p class="lede">Elige a quién atiendes y entra al box: sesiones de 8 a 12 minutos con informe al final.</p>
       </div>
 
-      <div class="step">
-        <div class="step-h"><span class="step-n" aria-hidden="true">1</span><h2>¿Quién eres?</h2></div>
+      <details class="who-box" id="whoBox">
+        <summary><span class="who-sum" id="whoSum">—</span><span class="who-edit">Cambiar</span></summary>
         <div class="who-row">
           <div class="seg role-seg" id="roleSeg" role="group" aria-label="Estamento"></div>
           <div class="role-fixed hidden" id="roleFixed"></div>
@@ -916,15 +954,20 @@ h1, h2, h3 { letter-spacing: -0.01em; }
           <option>Admisión / atención al paciente</option>
         </select>
         <div class="fw-line" id="roleHelp"></div>
-      </div>
+      </details>
 
       <div class="step">
-        <div class="step-h"><span class="step-n" aria-hidden="true">2</span><h2>Elige a quién atiendes</h2></div>
+        <h2 class="sr-only">Elige a quién atiendes</h2>
+        <div class="fam-chips" id="famChips" role="group" aria-label="Filtrar casos"></div>
         <div class="case-grid" id="cases"></div>
       </div>
       <p class="fine fine-left">Casos ficticios generados con IA. No introduzcas datos de pacientes reales. Puntuación formativa: no evalúa tu desempeño laboral.</p>
     </div>
 
+    <div class="setup-bar" id="setupBar">
+      <div class="sb-row"><span id="sbMeta"></span><button type="button" class="sb-edit" id="sbEdit">Cambiar ajustes</button></div>
+      <button type="button" class="btn big" id="sbGo">Entrar en el box</button>
+    </div>
     <div class="sheet-bg" id="sheetBg"></div>
     <aside class="setup-side" id="setupSide" aria-label="Ajustes de la sesión">
       <div class="sheet-h">
@@ -2000,7 +2043,7 @@ function frameworkFor() {
 
 function show(view) {
   ["viewSetup", "viewSession", "viewReport"].forEach(v => $(v).classList.toggle("hidden", v !== view));
-  document.body.classList.toggle("in-session", view === "viewSession");
+  document.body.classList.toggle("in-session", view === "viewSession"); document.body.classList.toggle("in-setup", view === "viewSetup");
 
   window.scrollTo(0, 0);
 }
@@ -2232,16 +2275,21 @@ function renderSetup() {
   const ordered = state.roleLocked ? CASES.filter(c => fitFor(c).ok) : CASES.filter(c => fitFor(c).ok).concat(CASES.filter(c => !fitFor(c).ok));
   const P = progress();
   if (state.level === 3 && level3Locked(state.caseId, P)) state.level = 2;
-  $("cases").innerHTML = ordered.map(c => { const f = fitFor(c); return `
-    <button type="button" class="case ${f.cls}" data-case="${c.id}" aria-pressed="${c.id === state.caseId}"${f.ok ? "" : ` disabled aria-disabled="true" title="Este caso no aplica a tu estamento"`}>
-      <span class="check" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></span>
-      <div class="avatar-wrap">${avatarHTML(c, c.inicio)}</div>
-      <div class="title"><span class="fit">${esc(f.label)}</span>${esc(c.title)}</div>
-      <div class="who">${esc(c.name)}, ${c.age}</div>
-      <p class="scene">${esc(c.descr.replace(/^[^.]+\.\s*/, ""))}</p>
-      <div class="chips"><span class="chip accent" title="${esc(c.family)}">${esc(c.emocion)} ${c.inicio}/10</span>${P.best[c.id] != null ? `<span class="chip rec" title="Tu mejor nota con ${esc(c.name)}">${ICON.star}Récord ${P.best[c.id]}</span>` : ""}${P.found[c.id] ? `<span class="chip found" title="${esc(REVEAL[c.id] || "")}">${ICON.open}Descubierta</span>` : `<span class="chip locked" title="Hay algo que ${esc(c.name)} no ha contado">${ICON.lock}Oculta</span>`}</div>
+  const fams = FAMILIES.filter(f => ordered.some(c => f[2].includes(c.id) && fitFor(c).ok));
+  if (state.fam && !fams.some(f => f[0] === state.fam)) state.fam = "";
+  $("famChips").innerHTML = `<button type="button" data-fam="" aria-pressed="${!state.fam}">Todos · ${ordered.filter(c => fitFor(c).ok).length}</button>` + fams.map(f => `<button type="button" data-fam="${f[0]}" aria-pressed="${state.fam === f[0]}">${esc(f[1])}</button>`).join("");
+  $("famChips").querySelectorAll("[data-fam]").forEach(b => b.onclick = () => { state.fam = b.dataset.fam; renderSetup(); });
+  const shown = state.fam ? ordered.filter(c => (FAMILIES.find(f => f[0] === state.fam) || [, , []])[2].includes(c.id)) : ordered;
+  $("cases").innerHTML = shown.map(c => { const f = fitFor(c); const fam = famOf(c.id); return `
+    <button type="button" class="case cv ${f.cls}" data-case="${c.id}" aria-pressed="${c.id === state.caseId}"${f.ok ? "" : ` disabled aria-disabled="true" title="Este caso no aplica a tu estamento"`}>
+      <span class="cv-face" aria-hidden="true">${faceSVG(c, c.inicio)}</span>
+      <span class="cv-txt">
+        <span class="cv-k">${esc(fam ? fam[1] : c.family || "")}</span>
+        <span class="cv-t">${esc(c.name)}, ${c.age} · ${esc(c.title)}</span>
+        <span class="cv-m">${esc(c.emocion.charAt(0).toUpperCase() + c.emocion.slice(1))} ${c.inicio}/10${P.best[c.id] != null ? ` · <b>Récord ${P.best[c.id]}</b>` : ""}${P.found[c.id] ? " · Descubierta" : ""}${f.ok ? "" : ` · ${esc(f.label)}`}</span>
+      </span>
     </button>`; }).join("");
-  document.querySelectorAll("[data-case]").forEach(b => b.onclick = () => { state.caseId = b.dataset.case; facePreload(currentCase()); renderSetup(); if (isSheet()) openSheet(); });
+  document.querySelectorAll("[data-case]").forEach(b => b.onclick = () => { state.caseId = b.dataset.case; facePreload(currentCase()); renderSetup(); });
   const sc = currentCase();
   $("sheetCase").innerHTML = `<div class="avatar-wrap">${avatarHTML(sc, sc.inicio)}</div><div style="min-width:0"><b>${esc(sc.name)}, ${sc.age}</b><span>${esc(sc.title)} · ${esc(sc.emocion)} ${sc.inicio}/10</span></div>`;
   const voiceOK = !!dict;
@@ -2257,6 +2305,8 @@ function renderSetup() {
   $("roleHelp").innerHTML = `<span class="muted">Te evaluaremos con</span> <span class="fw-chip">${esc(FW.name)}</span><span class="plus">+</span><span class="fw-chip">${esc(FW.nurseName)}</span><span class="plus">+</span><span class="fw-chip">CARE</span>`;
   const c = currentCase();
   if (sample) $("startBtn").textContent = `Entrar al box con ${c.name}`;
+  $("whoSum").textContent = `${$("aliasShow").textContent || ""} · ${$("role").value}`;
+  $("sbMeta").textContent = `${c.name} · ${currentLevel().name.split("· ")[1] || "Nivel " + state.level} · ${state.mode === "voice" ? "Voz" : "Texto"}`;
   $("ctaMeta").textContent = `${(ROLE_SHORT.find(r => r[0] === $("role").value) || ["", ""])[1]} · Nivel ${state.level} · ${currentLevel().minutes} min · ${state.mode === "voice" ? "Hablando" : "Escribiendo"}`;
 }
 /* ---------- IA ---------- */
@@ -3095,6 +3145,8 @@ document.addEventListener("keydown", e => {
 });
 
 $("sheetX").onclick = closeSheet;
+$("sbEdit").onclick = openSheet;
+$("sbGo").onclick = () => $("startBtn").click();
 $("sheetBg").onclick = closeSheet;
 document.addEventListener("keydown", e => { if (e.key === "Escape" && $("setupSide").classList.contains("open")) closeSheet(); });
 function applyTheme(t) {

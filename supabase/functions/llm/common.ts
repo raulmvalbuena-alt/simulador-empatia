@@ -1,0 +1,101 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+export const CORS = {
+  "Access-Control-Allow-Origin": Deno.env.get("ALLOWED_ORIGIN") || "https://raulmvalbuena-alt.github.io",
+  "Vary": "Origin",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  // El navegador recuerda el permiso 2 h y no repite la consulta previa en cada llamada
+  "Access-Control-Max-Age": "7200",
+};
+export const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// Solo usuarios invitados (dados de alta por Docencia) pueden usar la IA y la voz.
+const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+
+export async function invitedUser(req: Request) {
+  const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+  if (!token) return null;
+  const { data, error } = await admin.auth.getUser(token);
+  if (error || !data?.user) { console.error("auth: sesión no válida", error?.message); return null; }
+  // La fecha de invitación se lee con permisos de servicio (no siempre viene en la sesión del usuario)
+  const { data: full, error: e2 } = await admin.auth.admin.getUserById(data.user.id);
+  if (e2) { console.error("auth: getUserById", e2.message); return null; }
+  if (!full?.user?.invited_at) { console.error("auth: usuario no invitado", data.user.id); return null; }
+  return data.user;
+}
+// Comprobaciones de acceso en paralelo (antes iban una detrás de otra).
+// El id del token se lee solo para adelantar las consultas; nada se da por bueno hasta que getUser lo confirma.
+const invitedCache = new Map<string, number>();
+function tokenSub(token: string): string | null {
+  try {
+    const p = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const sub = JSON.parse(atob(p + "=".repeat((4 - p.length % 4) % 4))).sub;
+    return typeof sub === "string" && UUID.test(sub) ? sub : null;
+  } catch { return null; }
+}
+async function isInvited(id: string) {
+  const t = invitedCache.get(id);
+  if (t && t > Date.now()) return true;
+  const { data, error } = await admin.auth.admin.getUserById(id);
+  if (error) { console.error("auth: getUserById", error.message); return false; }
+  if (!data?.user?.invited_at) return false;
+  invitedCache.set(id, Date.now() + 10 * 60 * 1000);
+  return true;
+}
+export async function gate(req: Request, fn: string, withProfile = false) {
+  const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+  const sub = token ? tokenSub(token) : null;
+  if (!sub) return null;
+  const [u, invited, prof, over] = await Promise.all([
+    admin.auth.getUser(token),
+    isInvited(sub),
+    withProfile ? getProfile(sub) : Promise.resolve(null),
+    overQuota(sub, fn),
+  ]);
+  if (u.error || !u.data?.user || u.data.user.id !== sub) { console.error("auth: sesión no válida", u.error?.message); return null; }
+  if (!invited) { console.error("auth: usuario no invitado", sub); return null; }
+  return { user: u.data.user, prof, over };
+}
+
+// Estamento y permisos del participante, leídos con permisos de servicio.
+export async function getProfile(id: string) {
+  const { data } = await admin.from("profiles").select("role_label, is_admin, role_set_at").eq("id", id).maybeSingle();
+  return data;
+}
+// Registra una llamada al proveedor (sin contenido). No bloquea la respuesta.
+export function logCall(row: Record<string, unknown>) {
+  if (row.session_id && !UUID.test(String(row.session_id))) row.session_id = null;
+  const p = admin.from("api_calls").insert(row).then(({ error }) => { if (error) console.error("api_calls", error.message); });
+  // deno-lint-ignore no-explicit-any
+  const rt = (globalThis as any).EdgeRuntime;
+  if (rt?.waitUntil) rt.waitUntil(p);
+}
+
+// Tope diario por usuario y función (la voz va por frases: más llamadas por turno) (configurable con secretos QUOTA_LLM, QUOTA_TTS, QUOTA_STT).
+const DEFAULT_QUOTA: Record<string, number> = { llm: 400, tts: 1500, stt: 300 };
+export async function overQuota(userId: string, fn: string) {
+  const limit = Number(Deno.env.get("QUOTA_" + fn.toUpperCase())) || DEFAULT_QUOTA[fn] || 300;
+  const since = new Date(); since.setUTCHours(0, 0, 0, 0);
+  const { count, error } = await admin.from("api_calls").select("id", { count: "exact", head: true })
+    .eq("user_id", userId).eq("fn", fn).gte("created_at", since.toISOString());
+  if (error) { console.error("quota", error.message); return false; }
+  return (count ?? 0) >= limit;
+}
+export const quotaReply = () => json({ error: "Has alcanzado el límite de uso de hoy. Vuelve a intentarlo mañana o avisa a Docencia.", code: "rate_limited" }, 429);
+
+// Guarda la evaluación original de la IA y la nota calculada en el servidor, solo si la sesión es del usuario
+// y del mismo caso. La web ya no puede escribir la nota (permisos de columna).
+// deno-lint-ignore no-explicit-any
+export async function saveEval(userId: string, sessionId: unknown, text: string, scored: any, caseId: string) {
+  if (!sessionId || !UUID.test(String(sessionId))) return;
+  let raw: unknown;
+  try { const a = text.indexOf("{"), b = text.lastIndexOf("}"); raw = JSON.parse(text.slice(a, b + 1)); } catch { raw = { text: text.slice(0, 20000) }; }
+  const row: Record<string, unknown> = { eval_raw: raw, eval_at: new Date().toISOString() };
+  if (scored) Object.assign(row, { report: scored.report, scores: scored.scores, total: scored.total, turns: scored.turns });
+  const { error } = await admin.from("sessions").update(row).eq("id", String(sessionId)).eq("user_id", userId).eq("case_id", caseId);
+  if (error) console.error("eval", error.message);
+}

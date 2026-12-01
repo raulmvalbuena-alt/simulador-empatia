@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-mxdpqWtl87k/Tvl5l845nvipnnr0eNaCGP3e65F8uig=' 'sha256-J2kbri9vyP1hcmiOzUZmZ75nY3O5J0RvxDRyFlP8PmM=' 'sha256-+mc94nhZIelRYuFdkWyp0Y2DCPxvYRCKe+bwWFr5OsY='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://lab.anam.ai; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-U5PC5H6+JtH1lRJBdAoZmr2C0h2M20BjmdQxWvGD08Y=' 'sha256-RkwqrUVRr+zBz6xhqZfZCTFZFlu4FGk1XwPi8/DtX7w=' 'sha256-Htp6uUJgC5BzkwroIhEQGPHKFcGnx65ra3LAMx/EGfE='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulador de empatía · Urgencias</title>
@@ -729,6 +729,8 @@ h1, h2, h3 { letter-spacing: -0.01em; }
 .setup .case.cv.off { opacity: .55; }
 .cv-face { width: 64px; height: 64px; border-radius: 12px; background: #E6EEEE; overflow: hidden; flex: none; display: block; }
 .cv-face svg { width: 100%; height: 100%; display: block; }
+.cv-face img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; display: block; }
+.sheet-case .cv-face { width: 56px; height: 56px; }
 .cv-txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .cv-k { font-size: 12px; font-weight: 600; color: var(--accent); letter-spacing: .04em; text-transform: uppercase; }
 .cv-t { font-size: 17px; font-weight: 700; line-height: 1.25; color: var(--ink); }
@@ -1440,7 +1442,20 @@ function faceConnect(c) {
 let anamMod = null;
 // Foto fija de cada personaje en Anam (misma persona y mismo encuadre que el vídeo), para que no aparezca primero el dibujo
 const ANAM_AVATAR = { box: "6cc28442-cccd-42a8-b6e4-24b7210a09c5", masa: "edcb8f1a-334f-4cdb-871c-5c513db806a7", via: "ae2ea8c1-db28-47e3-b6ea-493e4ed3c554", admision: "92b91f2a-4159-411f-b092-3e1b8663f6b9", pcr: "f1135251-ff04-47c8-b4de-01dd2320513b", torax: "ccf00c0e-7302-455b-ace2-057e0cf58127", antibiotico: "edf6fdcb-acab-44b8-b974-ded72665ee26", identificacion: "ecfb2ddb-80ec-4526-88a7-299a4738957c" };
-const anamPosterUrl = id => ANAM_AVATAR[id] ? "https://lab.anam.ai/api/avatars/" + ANAM_AVATAR[id] + "/image/landscape" : "";
+// Fotos de cada personaje (las mismas personas de Anam), copiadas a nuestro almacenamiento: no se pide nada a Anam al abrir la app
+const facePhoto = (id, kind) => SB_URL + "/storage/v1/object/public/faces/" + id + "-" + (kind || "portrait") + ".webp";
+const anamPosterUrl = id => ANAM_AVATAR[id] ? facePhoto(id, "landscape") : "";
+/* Sin cara en vídeo: foto fija del personaje (Docencia puede elegir «Dibujo» para ver el dibujo con la emoción) */
+function facePhotoStatic(c) {
+  if (faceWanted() && window.RTCPeerConnection) return;
+  if (state.profile && state.profile.is_admin && faceMode() === "off") return;
+  const h = $("avatarHolder"), img = $("facePoster");
+  if (!h || !img || !ANAM_AVATAR[c.id]) return;
+  FACE.faceId = ANAM_AVATAR[c.id];
+  img.onload = () => { applyFrame(); h.classList.add("poster", "still"); };
+  img.onerror = () => h.classList.remove("poster", "still");
+  img.src = facePhoto(c.id, "landscape");
+}
 function facePreload(c) {
   if (!c || !faceWanted() || faceMode() !== "anam") return;
   const u = anamPosterUrl(c.id); if (u) { const im = new Image(); im.src = u; }
@@ -1531,7 +1546,7 @@ function faceDisconnect() {
   FACE.sid++;
   const cl = FACE.client;
   FACE.client = null; FACE.live = false; FACE.ready = null; FACE.onSilent = null;
-  const h = $("avatarHolder"); if (h) h.classList.remove("live", "poster", "playing", "connecting");
+  const h = $("avatarHolder"); if (h) h.classList.remove("live", "poster", "playing", "connecting", "still");
   if ($("frameBtn")) { $("frameBtn").classList.add("hidden"); $("frameCtl").classList.add("hidden"); }
   if (cl) { try { cl.stop(); } catch (e) {} }
   if (cl && cl.anam) { try { $("simliAudio").srcObject = null; } catch (e) {} }
@@ -2282,7 +2297,7 @@ function renderSetup() {
   const shown = state.fam ? ordered.filter(c => (FAMILIES.find(f => f[0] === state.fam) || [, , []])[2].includes(c.id)) : ordered;
   $("cases").innerHTML = shown.map(c => { const f = fitFor(c); const fam = famOf(c.id); return `
     <button type="button" class="case cv ${f.cls}" data-case="${c.id}" aria-pressed="${c.id === state.caseId}"${f.ok ? "" : ` disabled aria-disabled="true" title="Este caso no aplica a tu estamento"`}>
-      <span class="cv-face" aria-hidden="true">${faceSVG(c, c.inicio)}</span>
+      <span class="cv-face" aria-hidden="true">${ANAM_AVATAR[c.id] ? `<img src="${facePhoto(c.id)}" alt="" loading="lazy" decoding="async">` : faceSVG(c, c.inicio)}</span>
       <span class="cv-txt">
         <span class="cv-k">${esc(fam ? fam[1] : c.family || "")}</span>
         <span class="cv-t">${esc(c.name)}, ${c.age} · ${esc(c.title)}</span>
@@ -2291,7 +2306,7 @@ function renderSetup() {
     </button>`; }).join("");
   document.querySelectorAll("[data-case]").forEach(b => b.onclick = () => { state.caseId = b.dataset.case; facePreload(currentCase()); renderSetup(); });
   const sc = currentCase();
-  $("sheetCase").innerHTML = `<div class="avatar-wrap">${avatarHTML(sc, sc.inicio)}</div><div style="min-width:0"><b>${esc(sc.name)}, ${sc.age}</b><span>${esc(sc.title)} · ${esc(sc.emocion)} ${sc.inicio}/10</span></div>`;
+  $("sheetCase").innerHTML = `<div class="cv-face">${ANAM_AVATAR[sc.id] ? `<img src="${facePhoto(sc.id)}" alt="">` : faceSVG(sc, sc.inicio)}</div><div style="min-width:0"><b>${esc(sc.name)}, ${sc.age}</b><span>${esc(sc.title)} · ${esc(sc.emocion)} ${sc.inicio}/10</span></div>`;
   const voiceOK = !!dict;
   seg("modeSeg", [["voice", "Hablar"], ["text", "Escribir"]], state.mode, v => { if (v === "voice" && !voiceOK) return; state.mode = v; renderSetup(); });
   $("modeSeg").querySelector('[data-v="voice"]').disabled = !voiceOK;
@@ -3464,6 +3479,7 @@ window.startSession = function () {
   closeSheet();
   if (window.unlockAudio) unlockAudio();
   faceConnect(currentCase());
+  facePhotoStatic(currentCase());
   state.dbId = null;
   _startSession();
   const row = { user_id: state.profile.id, case_id: state.caseId, level: state.level, lang: state.lang, mode: state.mode, provider: state.provider, role_label: state.role || $("role").value };

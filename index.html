@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-mxdpqWtl87k/Tvl5l845nvipnnr0eNaCGP3e65F8uig=' 'sha256-l98HNJ3tBK6VS0PDNWOczk5ENyBfus/v4l8juT7NN0E=' 'sha256-H1HqXWHzTL+XLtUE5egEccZl1xAXLiovsuO5bKmAMgM='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://lab.anam.ai; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-mxdpqWtl87k/Tvl5l845nvipnnr0eNaCGP3e65F8uig=' 'sha256-VDinEggS1xDRt+rww0ZVWqV939EIKQM5kMvgwn+fPuU=' 'sha256-+mc94nhZIelRYuFdkWyp0Y2DCPxvYRCKe+bwWFr5OsY='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://lab.anam.ai; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulador de empatía · Urgencias</title>
@@ -17,7 +17,7 @@
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root {
   /* Dirección: un box de Urgencias tranquilo. Neutros cálidos de piedra, verde azulado clínico como acento,
@@ -611,6 +611,100 @@ main { padding-bottom: 24px; max-width: 1240px; }
   #userNav { flex-wrap: nowrap; overflow-x: auto; min-width: 0; scrollbar-width: none; }
   #userNav button { padding: 6px 8px; font-size: 13px; white-space: nowrap; }
 }
+
+/* ===================== Diseño v2 (dic 2026): clínico y sobrio =====================
+   Una sola tipografía (Public Sans), fondo blanco y gris muy claro, un verde azulado para lo importante.
+   Los colores cálidos quedan solo para la emoción del personaje. Esta capa va al final y manda sobre lo anterior. */
+:root:not([data-theme="dark"]) {
+  --bg: #F4F7F7; --surface: #FFFFFF; --sunk: #EEF2F2; --ink: #13252B; --muted: #55666B; --line: #E3E8EA;
+  --accent: #0B5D60; --accent-ink: #FFFFFF; --accent-soft: #E3EFEE; --hint: #FFF7E8; --hint-line: #E9C987;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #10181A; --surface: #172124; --sunk: #1E2A2E; --line: #2A373B; } }
+:root { --font-display: "Public Sans", "Segoe UI", system-ui, sans-serif; }
+h1, h2, h3 { letter-spacing: -0.01em; }
+.btn { border-radius: 10px; font-weight: 600; }
+.btn.big { border-radius: 10px; min-height: 52px; font-size: 16px; }
+.seg { border-radius: 10px; }
+.seg button { border-radius: 8px; }
+.card, .stage, .transcript { border-radius: 14px; }
+
+/* Entrada: cabecera con el logo y para qué sirve */
+.auth .card.login-v2 { padding: 0; overflow: hidden; }
+.login-hero { background: var(--accent); color: #FFFFFF; padding: 32px 28px 26px; display: grid; gap: 14px; }
+.login-hero img { width: 56px; height: 56px; border-radius: 14px; background: #FFFFFF; }
+.login-hero .eyebrow { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #BFE3E1; }
+.login-hero h1 { margin: 0; font-size: 28px; color: #FFFFFF; }
+.login-hero p { margin: 0; font-size: 15px; line-height: 1.45; color: #DCEFEE; }
+.login-body { padding: 24px 28px 28px; display: grid; gap: 14px; }
+.login-body input[type=email], .login-body input[type=password] { background: var(--surface); border: 1px solid #C9D3D6; border-radius: 10px; min-height: 48px; padding: 0 14px; font-size: 16px; }
+.login-note { display: flex; gap: 12px; align-items: flex-start; background: var(--sunk); border-radius: 10px; padding: 12px 14px; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.login-note svg { flex: none; width: 20px; height: 20px; margin-top: 1px; }
+
+/* Elegir caso: tarjetas compactas en horizontal */
+.setup .intro .hero { font-size: clamp(24px, 3vw, 30px); }
+.setup .case { border-width: 1px; border-radius: 14px; padding: 14px 16px; grid-template-columns: 64px 1fr; column-gap: 14px; row-gap: 2px; align-items: center; }
+.setup .case[aria-pressed="true"] { border: 2px solid var(--accent); padding: 13px 15px; box-shadow: none; }
+.setup .case .avatar-wrap { width: 64px; height: 64px; grid-row: 1 / span 4; align-self: start; }
+.setup .case .avatar-wrap .face { inset: 6px; }
+.setup .case .fit { position: static; justify-self: start; font-size: 11px; padding: 2px 8px; margin-bottom: 2px; }
+.setup .case .title { font-size: 11.5px; letter-spacing: .05em; }
+.setup .case .who { font-size: 17px; }
+.setup .case .scene { -webkit-line-clamp: 1; font-size: 13.5px; margin: 0; }
+.setup .case .chips { margin-top: 4px; }
+.setup .case .check { top: 12px; right: 12px; width: 24px; height: 24px; }
+
+/* Sesión: la cara en una tarjeta grande; controles claros abajo */
+.stage-top { padding: 12px 16px 10px; border-bottom: 1px solid var(--line); }
+.ctx b { font-size: 16px; }
+.timebar { margin: 0; height: 3px; border-radius: 0; }
+.timetext { margin: 6px 16px 0; }
+.persona { padding: 12px 16px 4px; }
+.avatar-holder { width: 100%; height: clamp(220px, 38vh, 420px); border-radius: 18px; background: linear-gradient(180deg, var(--accent-soft), var(--sunk)); display: grid; place-items: center; overflow: hidden; }
+.avatar-holder .avatar-wrap.big { width: clamp(150px, 26vh, 260px); height: clamp(150px, 26vh, 260px); }
+.simli-face { inset: 0; border-radius: 18px; background: #0E1A1D; }
+.simli-face video, .simli-face .face-poster { object-fit: cover; object-position: 50% 30%; transform: none; }
+.frame-btn, .frame-ctl { display: none !important; }
+.pname { font-size: 18px; margin-top: 8px; }
+.emo b { font-size: 18px; }
+.caption { background: var(--sunk); border-radius: 14px; padding: 12px 16px; margin: 10px 16px 0; max-width: none; font-size: 17px; text-align: left; min-height: 0; }
+.caption:empty { display: none; }
+.mine { text-align: left; margin: 8px 16px 0; padding: 0 4px; font-size: 14px; max-width: none; }
+.toast { margin: 10px 16px 0; max-width: none; }
+#voiceDock { grid-template-columns: 1fr auto 1fr; grid-template-areas: "status status status" "left mic right" "sub sub sub" "opt opt opt"; justify-items: center; gap: 8px 12px; padding: 12px 16px 18px; }
+#voiceDock .vstatus { grid-area: status; text-align: center; }
+#voiceDock .vsub { grid-area: sub; text-align: center; }
+#voiceDock .mic { grid-area: mic; width: 76px; height: 76px; }
+#voiceDock #pauseBtn { grid-area: left; justify-self: end; }
+#voiceDock #toText, #voiceDock #discardBtn { grid-area: right; justify-self: start; }
+#voiceDock .autosend { grid-area: opt; justify-self: center; }
+#voiceDock .sbar { grid-area: sub; }
+.dock-btn { min-width: 96px; min-height: 48px; border-radius: 12px; border: 1px solid #C9D3D6; background: var(--surface); color: var(--ink); font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; padding: 0 12px; }
+.dock-btn svg { width: 16px; height: 16px; }
+.dock-btn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+#voiceDock #discardBtn.dock-btn { color: var(--high); border-color: color-mix(in srgb, var(--high) 45%, transparent); }
+@media (max-width: 640px) { #voiceDock { grid-template-columns: 1fr auto 1fr; grid-template-areas: "status status status" "left mic right" "sub sub sub" "opt opt opt"; } }
+/* Pantalla grande (ordenador o proyector): cara grande y conversación al lado */
+@media (min-width: 1100px) {
+  .avatar-holder { height: min(56vh, 600px); }
+  .caption { font-size: 20px; }
+}
+
+/* Informe */
+.r-head { grid-template-columns: 96px 1fr; gap: 16px; }
+.r-head svg { width: 96px; height: 96px; }
+.r-head h1 { font-size: 22px; }
+.next { border-radius: 14px; padding: 18px 20px; }
+.next .say { font-size: clamp(18px, 2.2vw, 22px); font-weight: 600; }
+
+.caption::before { display: none; }
+.setup .case .fit { display: none; }
+/* En la sesión en el móvil no hace falta la cabecera de la web: todo el espacio para la conversación */
+@media (max-width: 920px) {
+  body.in-session > header { display: none; }
+  body.in-session main { padding-top: 8px; }
+  .avatar-holder { height: clamp(180px, 29vh, 340px); }
+  .caption { font-size: 16px; padding: 10px 14px; }
+}
 </style>
 </head>
 <body>
@@ -640,12 +734,16 @@ main { padding-bottom: 24px; max-width: 1240px; }
 
   <!-- ACCESO -->
   <section id="viewLogin" class="auth hidden">
-    <div class="card">
-      <img class="login-logo" src="icons/icon-192.png" alt="Logo del simulador de empatía">
-      <h1>Entra en el simulador</h1>
-      <p>Usa el email con el que te dieron de alta y tu contraseña.</p>
+    <div class="card login-v2">
+      <div class="login-hero">
+        <img src="icons/icon-192.png" alt="Logo del simulador de empatía">
+        <p class="eyebrow">Urgencias · Formación en comunicación</p>
+        <h1>Simulador de empatía</h1>
+        <p>Practica conversaciones difíciles con pacientes y familiares, y recibe un informe al terminar.</p>
+      </div>
+      <div class="login-body">
       <form id="loginForm" class="auth" style="margin:0; gap:12px" novalidate>
-        <label for="loginEmail">Email
+        <label for="loginEmail">Correo electrónico
           <input type="email" id="loginEmail" autocomplete="username" inputmode="email" required>
         </label>
         <label for="loginPass">Contraseña
@@ -663,8 +761,9 @@ main { padding-bottom: 24px; max-width: 1240px; }
         <p>Si <b id="sentTo"></b> está dado de alta en el piloto, te llegará <span id="sentWhat">un enlace</span>. Ábrelo en este mismo dispositivo. Si no llega en unos minutos, mira en la carpeta de spam o pide acceso a Docencia.</p>
         <button class="btn ghost" id="loginAgain" type="button">Volver</button>
       </div>
+      <div class="login-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Acceso solo para profesionales invitados por Docencia. Los casos son ficticios: no introduzcas datos de pacientes reales.</span></div>
+      </div>
     </div>
-    <p class="fine" style="text-align:center">Piloto de formación en comunicación clínica. Acceso solo para participantes invitados por Docencia.</p>
   </section>
 
   <!-- CONTRASEÑA -->
@@ -885,7 +984,6 @@ main { padding-bottom: 24px; max-width: 1240px; }
         <div class="stage-top">
           <div class="ctx"><b id="sTitle"></b><span id="sMeta"></span></div>
           <div class="top-actions">
-            <button class="toggle" id="pauseBtn" type="button" aria-pressed="false">Pausa</button>
             <button class="toggle" id="ttsBtn" type="button" aria-pressed="true">Voz: sí</button>
             <button class="btn ghost" id="endBtn" type="button">Finalizar</button>
           </div>
@@ -923,10 +1021,11 @@ main { padding-bottom: 24px; max-width: 1240px; }
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4"/><path d="M8 21h8"/></svg>
           </button>
           <div class="sbar" id="sbar" aria-hidden="true"><span></span></div>
-          <button class="linkbtn hidden" id="discardBtn" type="button">Descartar lo grabado</button>
+          <button class="dock-btn" id="pauseBtn" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg><span>Pausa</span></button>
+          <button class="dock-btn hidden" id="discardBtn" type="button">Descartar</button>
           <label class="autosend"><input type="checkbox" id="autoSend"> Enviar solo al hacer una pausa</label>
           <div class="vsub" id="vSub"></div>
-          <button class="linkbtn" id="toText" type="button">Prefiero escribir</button>
+          <button class="dock-btn" id="toText" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h1M11 10h1M15 10h2M7 14h10"/></svg><span>Escribir</span></button>
         </div>
 
         <div class="dock hidden" id="textDock">
@@ -1901,6 +2000,7 @@ function frameworkFor() {
 
 function show(view) {
   ["viewSetup", "viewSession", "viewReport"].forEach(v => $(v).classList.toggle("hidden", v !== view));
+  document.body.classList.toggle("in-session", view === "viewSession");
 
   window.scrollTo(0, 0);
 }
@@ -2600,7 +2700,7 @@ async function setPaused(on) {
   if (state.ended || on === !!state.paused) return;
   state.paused = on;
   $("pauseBtn").setAttribute("aria-pressed", String(on));
-  $("pauseBtn").textContent = on ? "Continuar" : "Pausa";
+  $("pauseBtn").querySelector("span").textContent = on ? "Continuar" : "Pausa";
   document.querySelector("#viewSession .stage")?.classList.toggle("paused", on);
   if (on) {
     state.pausedAt = Date.now();
@@ -2897,14 +2997,14 @@ function renderReport(r, secs) {
       </div>
     </div>
 
-    ${state.viewOnly ? "" : progressCard(c, total, r, P0)}
-
     ${top ? `<div class="next" role="region" aria-label="Lo que más te ayudaría la próxima vez">
       <span class="k">Lo que más te ayudaría la próxima vez</span>
       <span class="moment">Cuando ${esc(c.name)} dijo: «${esc(top.momento)}»</span>
       <span class="say">«${esc(top.alternativa)}»</span>
       <span class="why">${esc(top.problema)}</span>
     </div>` : ""}
+
+    ${state.viewOnly ? "" : progressCard(c, total, r, P0)}
 
     <div class="card fw">
       <h2>${fwName} <small>${fwSub} · pulsa una letra para ver la evidencia</small></h2>
@@ -3307,7 +3407,7 @@ function saveAbandoned() {
 window.startSession = function () {
   saveAbandoned();
   state.reported = false; state.paused = false; state.elDown = false;
-  $("pauseBtn").setAttribute("aria-pressed", "false"); $("pauseBtn").textContent = "Pausa";
+  $("pauseBtn").setAttribute("aria-pressed", "false"); $("pauseBtn").querySelector("span").textContent = "Pausa";
   document.querySelector("#viewSession .stage")?.classList.remove("paused");
   closeSheet();
   if (window.unlockAudio) unlockAudio();

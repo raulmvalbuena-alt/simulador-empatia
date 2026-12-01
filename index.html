@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-yOPm1ldlkfs85WdWjdx2j+eeEDarz+sIk8c37oQRShk=' 'sha256-4k1LguX4o1o0fq4XurOCqA1nWMi1nqxg3v80l4BWrP0=' 'sha256-YGeXT5E9xrZgQ+np3gMQt10MPzkGQaOfYUUbiY4loOg='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-yk5bh39xAfDelzANm9DIlOn/C3w+u7LEhTSpGEUBOP4=' 'sha256-dWvFqCVRrboP/BcxdW13Prr0NOvl7pFRebQb7ovQapY=' 'sha256-YGeXT5E9xrZgQ+np3gMQt10MPzkGQaOfYUUbiY4loOg='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://lab.anam.ai; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulador de empatía · Urgencias</title>
@@ -193,6 +193,17 @@ input[type=text]:focus, select:focus, textarea:focus { border-color: var(--accen
 .frame-ctl input { width: 100%; }
 .avatar-holder.live .simli-face { opacity: 1; }
 .avatar-holder.live .avatar-wrap .face { visibility: hidden; }
+/* Mientras conecta: foto fija de la misma persona (Anam) y un brillo suave; el vídeo entra con un fundido */
+.simli-face .face-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transform: translate(var(--fx, 0%), var(--fy, 0%)) scale(var(--fz, 1)); transform-origin: 50% 50%; opacity: 0; transition: opacity .5s ease; z-index: 1; }
+.avatar-holder.poster .simli-face { opacity: 1; }
+.avatar-holder.poster .avatar-wrap .face { visibility: hidden; }
+.avatar-holder.poster .face-poster { opacity: 1; }
+.avatar-holder.playing .face-poster { opacity: 0; }
+.avatar-holder.connecting .simli-face { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent); animation: facePulse 1.6s ease-out infinite; }
+.face-wait { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); z-index: 2; font-size: 12px; color: var(--muted); background: var(--surface); border-radius: 999px; padding: 2px 10px; opacity: 0; transition: opacity .3s; pointer-events: none; white-space: nowrap; }
+.avatar-holder.connecting .face-wait { opacity: .95; }
+@keyframes facePulse { 70% { box-shadow: 0 0 0 10px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+@media (prefers-reduced-motion: reduce) { .avatar-holder.connecting .simli-face { animation: none; } }
 .pname { font-family: var(--font-display); font-size: 22px; font-weight: 700; margin-top: 4px; }
 .emo { font-size: 15px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; justify-content: center; }
 .emo b { font-family: var(--font-display); font-size: 22px; font-variant-numeric: tabular-nums; }
@@ -875,7 +886,8 @@ main { padding-bottom: 24px; max-width: 1240px; }
         <div class="persona">
           <div class="avatar-holder" id="avatarHolder">
             <div class="avatar-wrap big" id="avatarWrap"></div>
-            <div class="simli-face" aria-hidden="true"><video id="simliVideo" autoplay playsinline muted></video></div>
+            <div class="simli-face" aria-hidden="true"><video id="simliVideo" autoplay playsinline muted></video><img class="face-poster" id="facePoster" alt=""></div>
+            <span class="face-wait" aria-live="polite">Conectando…</span>
             <audio id="simliAudio" autoplay playsinline></audio>
           </div>
           <button class="frame-btn hidden" id="frameBtn" type="button">Encuadrar la cara</button>
@@ -1221,6 +1233,7 @@ function faceConnect(c) {
   if (!faceWanted() || !window.RTCPeerConnection) return;
   const sid = ++FACE.sid;
   FACE.why = ""; FACE.blocked = "";
+  faceShowPoster(c);
   try { $("simliAudio").play().catch(() => {}); } catch (e) {}
   if (faceMode() === "anam") { anamConnect(c, sid); return; }
   FACE.kind = "simli";
@@ -1243,6 +1256,7 @@ function faceConnect(c) {
       applyFrame();
       $("simliVideo").addEventListener("resize", () => applyFrame(), { once: true });
       $("avatarHolder").classList.add("live");
+      faceShowVideo();
       $("frameBtn").classList.remove("hidden");
       return true;
     } catch (e) {
@@ -1256,6 +1270,31 @@ function faceConnect(c) {
 /* Anam (prueba): solo pone la cara; el audio sigue siendo nuestra voz (24 kHz, sin convertir).
    La emoción del personaje se le pasa como "nota de dirección" en cada turno. */
 let anamMod = null;
+// Foto fija de cada personaje en Anam (misma persona y mismo encuadre que el vídeo), para que no aparezca primero el dibujo
+const ANAM_AVATAR = { box: "6cc28442-cccd-42a8-b6e4-24b7210a09c5", masa: "edcb8f1a-334f-4cdb-871c-5c513db806a7", via: "ae2ea8c1-db28-47e3-b6ea-493e4ed3c554", admision: "92b91f2a-4159-411f-b092-3e1b8663f6b9", pcr: "f1135251-ff04-47c8-b4de-01dd2320513b", torax: "ccf00c0e-7302-455b-ace2-057e0cf58127", antibiotico: "edf6fdcb-acab-44b8-b974-ded72665ee26", identificacion: "ecfb2ddb-80ec-4526-88a7-299a4738957c" };
+const anamPosterUrl = id => ANAM_AVATAR[id] ? "https://lab.anam.ai/api/avatars/" + ANAM_AVATAR[id] + "/image/landscape" : "";
+function facePreload(c) {
+  if (!c || !faceWanted() || faceMode() !== "anam") return;
+  const u = anamPosterUrl(c.id); if (u) { const im = new Image(); im.src = u; }
+}
+function faceShowPoster(c) {
+  const h = $("avatarHolder"), img = $("facePoster");
+  h.classList.remove("poster", "playing");
+  h.classList.add("connecting");
+  if (faceMode() !== "anam" || !img) return;
+  const u = anamPosterUrl(c.id);
+  if (!u) return;
+  FACE.faceId = ANAM_AVATAR[c.id];
+  img.onload = () => { if (h.classList.contains("connecting") || h.classList.contains("live")) { applyFrame(); h.classList.add("poster"); } };
+  img.onerror = () => h.classList.remove("poster");
+  img.src = u;
+}
+function faceShowVideo() {
+  const h = $("avatarHolder"), v = $("simliVideo");
+  const go = () => { h.classList.add("playing"); h.classList.remove("connecting"); };
+  if (v && v.readyState >= 2 && !v.paused) go(); else if (v) v.addEventListener("playing", go, { once: true });
+  setTimeout(go, 2500);
+}
 function anamConnect(c, sid) {
   FACE.kind = "anam";
   FACE.ready = (async () => {
@@ -1287,6 +1326,7 @@ function anamConnect(c, sid) {
       applyFrame();
       $("simliVideo").addEventListener("resize", () => applyFrame(), { once: true });
       $("avatarHolder").classList.add("live");
+      faceShowVideo();
       $("frameBtn").classList.remove("hidden");
       return true;
     } catch (e) {
@@ -1323,7 +1363,7 @@ function faceDisconnect() {
   FACE.sid++;
   const cl = FACE.client;
   FACE.client = null; FACE.live = false; FACE.ready = null; FACE.onSilent = null;
-  const h = $("avatarHolder"); if (h) h.classList.remove("live");
+  const h = $("avatarHolder"); if (h) h.classList.remove("live", "poster", "playing", "connecting");
   if ($("frameBtn")) { $("frameBtn").classList.add("hidden"); $("frameCtl").classList.add("hidden"); }
   if (cl) { try { cl.stop(); } catch (e) {} }
   if (cl && cl.anam) { try { $("simliAudio").srcObject = null; } catch (e) {} }
@@ -1333,7 +1373,8 @@ function frameOf(id) {
   const f = (state.faceFrames || {})[id];
   if (f) return { z: Number(f.z) || 1, x: Number(f.x) || 0, y: Number(f.y) || 0 };
   // Sin encuadre guardado: si el vídeo es apaisado, se amplía hasta llenar el círculo, centrado
-  const v = $("simliVideo"), r = v && v.videoWidth && v.videoHeight ? v.videoWidth / v.videoHeight : 1;
+  const v = $("simliVideo"), im = $("facePoster");
+  const r = v && v.videoWidth && v.videoHeight ? v.videoWidth / v.videoHeight : im && im.naturalWidth && im.naturalHeight ? im.naturalWidth / im.naturalHeight : 1;
   const z = r > 1.05 ? Math.round(r * 100) / 100 : 1;
   return { z, x: 0, y: 0 };
 }
@@ -2074,7 +2115,7 @@ function renderSetup() {
       <p class="scene">${esc(c.descr.replace(/^[^.]+\.\s*/, ""))}</p>
       <div class="chips"><span class="chip accent" title="${esc(c.family)}">${esc(c.emocion)} ${c.inicio}/10</span>${P.best[c.id] != null ? `<span class="chip rec" title="Tu mejor nota con ${esc(c.name)}">${ICON.star}Récord ${P.best[c.id]}</span>` : ""}${P.found[c.id] ? `<span class="chip found" title="${esc(REVEAL[c.id] || "")}">${ICON.open}Descubierta</span>` : `<span class="chip locked" title="Hay algo que ${esc(c.name)} no ha contado">${ICON.lock}Oculta</span>`}</div>
     </button>`; }).join("");
-  document.querySelectorAll("[data-case]").forEach(b => b.onclick = () => { state.caseId = b.dataset.case; renderSetup(); if (isSheet()) openSheet(); });
+  document.querySelectorAll("[data-case]").forEach(b => b.onclick = () => { state.caseId = b.dataset.case; facePreload(currentCase()); renderSetup(); if (isSheet()) openSheet(); });
   const sc = currentCase();
   $("sheetCase").innerHTML = `<div class="avatar-wrap">${avatarHTML(sc, sc.inicio)}</div><div style="min-width:0"><b>${esc(sc.name)}, ${sc.age}</b><span>${esc(sc.title)} · ${esc(sc.emocion)} ${sc.inicio}/10</span></div>`;
   const voiceOK = !!dict;
@@ -2312,7 +2353,7 @@ function withWatchdog(p, text) {
 }
 async function speakRaw(text, live) {
   // Cara realista: si aún se está conectando se espera un poco; con cara, toda la voz pasa por ella
-  if (!live && state.ttsOn && tts && text && FACE.ready && !FACE.live) await faceWait();
+  if (!live && state.ttsOn && tts && text && FACE.ready && !FACE.live) await faceWait(4000);
   if (!live && state.ttsOn && tts && text && faceActive() && tts.stream) { live = tts.stream(null); if (live) live.push(text); }
   if (live) {
     // La voz ya va sonando por frases: se espera a que termine. Si no llegó a sonar nada, se usa la voz normal.

@@ -11,7 +11,7 @@ csp = "; ".join([
     "script-src 'self' " + " ".join(hashes),
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src https://fonts.gstatic.com",
-    "img-src 'self' data: blob:",
+    "img-src 'self' data: blob: https://lab.anam.ai",
     "media-src 'self' data: blob:",
     # Simli (cara realista, prueba de Docencia): señal y vídeo
     f"connect-src 'self' {SB} {SB.replace('https', 'wss')} https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai",

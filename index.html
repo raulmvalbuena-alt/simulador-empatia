@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-yk5bh39xAfDelzANm9DIlOn/C3w+u7LEhTSpGEUBOP4=' 'sha256-l98HNJ3tBK6VS0PDNWOczk5ENyBfus/v4l8juT7NN0E=' 'sha256-NZMrLpbfP0A31arwp6d7synlEtxn0JAa659lcrBoHL4='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://lab.anam.ai; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-qqi4tFBM6a0enrfJUBFFSg10zEPFe3F4uyYb+ZTmV0U=' 'sha256-l98HNJ3tBK6VS0PDNWOczk5ENyBfus/v4l8juT7NN0E=' 'sha256-sCaaE5VhWL3IoUbwwj1/4+KVIeCugpPCSO3s1d3Auek='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://lab.anam.ai; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulador de empatía · Urgencias</title>
@@ -862,6 +862,12 @@ main { padding-bottom: 24px; max-width: 1240px; }
             <button type="button" data-face="off">Dibujo</button>
           </div>
           <div class="help">Anam y Simli son caras realistas y usan minutos de su cuenta. Anam cambia el gesto según la emoción (prueba: en el plan gratuito corta a los 3 minutos).</div>
+          <span class="group-label" id="lblVoiceProv" style="margin-top:10px">Voz del personaje <span class="hint-i">· prueba, solo Docencia</span></span>
+          <div class="seg" id="voiceProvSeg" role="group" aria-labelledby="lblVoiceProv">
+            <button type="button" data-vp="elevenlabs">ElevenLabs</button>
+            <button type="button" data-vp="openai">OpenAI</button>
+          </div>
+          <div class="help">ElevenLabs: voz de España distinta para cada personaje, con la emoción marcada en cada frase. Si falla, suena la de OpenAI.</div>
         </div>
       </details>
       <div class="side-cta">
@@ -1064,11 +1070,13 @@ window.unlockAudio = function () {
   if (audioUnlocked) return;
   try { player.src = SILENT_MP3; const p = player.play(); if (p) p.then(() => { audioUnlocked = true; }).catch(() => {}); } catch (e) {}
 };
+const voiceProv = () => { try { return localStorage.getItem("voiceProv") || "openai"; } catch (e) { return "openai"; } };
 function ttsBody(text, voiceOpt, format) {
   const c = currentCase();
+  const el = !!(state.profile && state.profile.is_admin) && voiceProv() === "elevenlabs";
   const voice = OPENAI_VOICES.includes(voiceOpt) ? voiceOpt : (c.gender === "f" ? "coral" : "ash");
   const instructions = `Eres ${c.name}${c.age ? ", de " + c.age + " años" : ""}. Habla en ${LANG_NAME[state.lang] || "castellano de España"}, con naturalidad, como una persona real en un servicio de Urgencias, no como un locutor. Emoción: ${c.emocion || "neutra"}, intensidad ${state.emotion ?? 5} de 10. Que se note la emoción en el tono, el ritmo y las pausas, sin exagerar.`;
-  return { text, voice, instructions, session_id: state.dbId || null, ...(format ? { format } : {}) };
+  return { text, voice, instructions, session_id: state.dbId || null, ...(format ? { format } : {}), ...(el ? { provider: "elevenlabs", case_id: c.id, emotion: state.emotion ?? 5 } : {}) };
 }
 function makeTTS() {
   let audio = null, stateCb = () => {}, rejectCurrent = null, live = null;
@@ -3306,6 +3314,9 @@ function drawFaceSeg() {
   document.querySelectorAll("#faceSeg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.face === m)));
 }
 document.querySelectorAll("#faceSeg button").forEach(b => b.onclick = () => { try { localStorage.setItem("faceMode", b.dataset.face); } catch (e) {} drawFaceSeg(); });
+function drawVoiceSeg() { const m = voiceProv(); document.querySelectorAll("#voiceProvSeg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.vp === m))); }
+document.querySelectorAll("#voiceProvSeg button").forEach(b => b.onclick = () => { try { localStorage.setItem("voiceProv", b.dataset.vp); } catch (e) {} drawVoiceSeg(); });
+drawVoiceSeg();
 window.addEventListener("pagehide", () => { faceDisconnect(); if (!$("viewSession").classList.contains("hidden")) saveAbandoned(); });
 $("frameBtn").onclick = () => $("frameCtl").classList.toggle("hidden");
 ["fz", "fx", "fy"].forEach(id => { $(id).addEventListener("input", () => applyFrame(frameFromSliders())); $(id).addEventListener("change", saveFrame); });

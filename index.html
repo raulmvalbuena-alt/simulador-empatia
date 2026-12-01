@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-qqi4tFBM6a0enrfJUBFFSg10zEPFe3F4uyYb+ZTmV0U=' 'sha256-l98HNJ3tBK6VS0PDNWOczk5ENyBfus/v4l8juT7NN0E=' 'sha256-sCaaE5VhWL3IoUbwwj1/4+KVIeCugpPCSO3s1d3Auek='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://lab.anam.ai; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-mxdpqWtl87k/Tvl5l845nvipnnr0eNaCGP3e65F8uig=' 'sha256-l98HNJ3tBK6VS0PDNWOczk5ENyBfus/v4l8juT7NN0E=' 'sha256-H1HqXWHzTL+XLtUE5egEccZl1xAXLiovsuO5bKmAMgM='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://lab.anam.ai; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulador de empatía · Urgencias</title>
@@ -1071,9 +1071,18 @@ window.unlockAudio = function () {
   try { player.src = SILENT_MP3; const p = player.play(); if (p) p.then(() => { audioUnlocked = true; }).catch(() => {}); } catch (e) {}
 };
 const voiceProv = () => { try { return localStorage.getItem("voiceProv") || "openai"; } catch (e) { return "openai"; } };
+// Si ElevenLabs falla (sin créditos, caída…), el servidor responde con OpenAI. Desde ese momento toda la sesión
+// sigue con OpenAI, para no alternar dos voces distintas en el mismo personaje.
+function noteVoiceProvider(res, body) {
+  if (!body || body.provider !== "elevenlabs" || state.elDown) return;
+  if ((res.headers.get("X-Provider") || "") === "openai") {
+    state.elDown = true;
+    try { addMsg("sys", "La voz de ElevenLabs no está disponible ahora; el resto de la sesión sigue con la voz de OpenAI."); } catch (e) {}
+  }
+}
 function ttsBody(text, voiceOpt, format) {
   const c = currentCase();
-  const el = !!(state.profile && state.profile.is_admin) && voiceProv() === "elevenlabs";
+  const el = !!(state.profile && state.profile.is_admin) && voiceProv() === "elevenlabs" && !state.elDown;
   const voice = OPENAI_VOICES.includes(voiceOpt) ? voiceOpt : (c.gender === "f" ? "coral" : "ash");
   const instructions = `Eres ${c.name}${c.age ? ", de " + c.age + " años" : ""}. Habla en ${LANG_NAME[state.lang] || "castellano de España"}, con naturalidad, como una persona real en un servicio de Urgencias, no como un locutor. Emoción: ${c.emocion || "neutra"}, intensidad ${state.emotion ?? 5} de 10. Que se note la emoción en el tono, el ritmo y las pausas, sin exagerar.`;
   return { text, voice, instructions, session_id: state.dbId || null, ...(format ? { format } : {}), ...(el ? { provider: "elevenlabs", case_id: c.id, emotion: state.emotion ?? 5 } : {}) };
@@ -1165,8 +1174,10 @@ function makeTTS() {
       };
       const fetchItem = async (it, text) => {
         try {
-          const res = await fnFetch("tts", ttsBody(text, voice, "pcm"), ctl.signal);
+          const tb = ttsBody(text, voice, "pcm");
+          const res = await fnFetch("tts", tb, ctl.signal);
           if (!res.ok || !res.body) throw { code: res.status === 429 ? "rate_limited" : "error" };
+          noteVoiceProvider(res, tb);
           if (M.turn && M.turn.tts_ms == null && M.turn.ttsAt) M.turn.tts_ms = Math.round(performance.now() - M.turn.ttsAt);
           const rd = res.body.getReader();
           while (true) {
@@ -1207,8 +1218,10 @@ function makeTTS() {
     async speak(text, opts = {}) {
       this.stop();
       const tt0 = performance.now();
-      const res = await fnFetch("tts", ttsBody(text, opts.voice));
+      const tb = ttsBody(text, opts.voice);
+      const res = await fnFetch("tts", tb);
       if (!res.ok) throw { code: res.status === 429 ? "rate_limited" : "error" };
+      noteVoiceProvider(res, tb);
       const url = URL.createObjectURL(await res.blob());
       if (M.turn) M.turn.tts_ms = Math.round(performance.now() - tt0);
       const a = player;
@@ -3293,7 +3306,7 @@ function saveAbandoned() {
 }
 window.startSession = function () {
   saveAbandoned();
-  state.reported = false; state.paused = false;
+  state.reported = false; state.paused = false; state.elDown = false;
   $("pauseBtn").setAttribute("aria-pressed", "false"); $("pauseBtn").textContent = "Pausa";
   document.querySelector("#viewSession .stage")?.classList.remove("paused");
   closeSheet();

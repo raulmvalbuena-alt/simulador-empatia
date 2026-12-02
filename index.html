@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-U5PC5H6+JtH1lRJBdAoZmr2C0h2M20BjmdQxWvGD08Y=' 'sha256-RkwqrUVRr+zBz6xhqZfZCTFZFlu4FGk1XwPi8/DtX7w=' 'sha256-Htp6uUJgC5BzkwroIhEQGPHKFcGnx65ra3LAMx/EGfE='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-s3KvqTjfT1Ur1WebVEAvn+kNhIxJOAm6LTlxnbd2NZk=' 'sha256-wTaF0oG7H8M+1H3GuOksqu59UAthTwzgF3zBFup+HJY=' 'sha256-Htp6uUJgC5BzkwroIhEQGPHKFcGnx65ra3LAMx/EGfE='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulador de empatía · Urgencias</title>
@@ -1005,7 +1005,7 @@ h1, h2, h3 { letter-spacing: -0.01em; }
             <button type="button" data-face="on">Simli</button>
             <button type="button" data-face="off">Dibujo</button>
           </div>
-          <div class="help">Anam y Simli son caras realistas y usan minutos de su cuenta. Anam cambia el gesto según la emoción (prueba: en el plan gratuito corta a los 3 minutos).</div>
+          <div class="help">Anam y Simli son caras realistas y usan minutos de su cuenta. Anam cambia el gesto según la emoción. Anam corta a los 5 minutos (plan Starter): poco antes, la cara se cierra y sigue el dibujo con la misma voz.</div>
           <span class="group-label" id="lblVoiceProv" style="margin-top:10px">Voz del personaje <span class="hint-i">· prueba, solo Docencia</span></span>
           <div class="seg" id="voiceProvSeg" role="group" aria-labelledby="lblVoiceProv">
             <button type="button" data-vp="elevenlabs">ElevenLabs</button>
@@ -1240,6 +1240,7 @@ function makeTTS() {
     stream(onStart) {
       this.stop();
       if (!window.ReadableStream) return null;
+      faceCheck();
       // Con cara realista el audio va a Simli (que lo devuelve sincronizado con los labios); si no, se reproduce aquí
       const sink = faceActive() ? faceSink() : null;
       const ac = sink ? null : ensureAC();
@@ -1397,6 +1398,19 @@ const FACE = { client: null, ready: null, live: false, onSilent: null, sid: 0, w
 const faceMode = () => { try { return localStorage.getItem("faceMode") || "on"; } catch (e) { return "on"; } };
 const faceWanted = () => !!(state.profile && state.profile.is_admin) && faceMode() !== "off";
 const faceActive = () => FACE.live && !!FACE.client;
+// Tope real de cada proveedor por sesión (Anam Starter: 5 min; Simli: lo que pedimos, 15 min). Se cierra la cara
+// un poco antes, siempre al empezar un turno (nunca a mitad de frase), para que la voz no se pierda en una sesión ya cerrada.
+const FACE_MAX_S = { anam: 300, simli: 900 }, FACE_MARGIN_S = 45;
+function faceLive() { FACE.live = true; FACE.until = performance.now() + ((FACE_MAX_S[FACE.kind] || 300) - FACE_MARGIN_S) * 1000; }
+// Antes de cada turno: si la cara ha llegado a su tiempo o su vídeo se ha cortado sin avisar, se vuelve al dibujo
+// y la voz suena directamente en el dispositivo.
+function faceCheck() {
+  if (!FACE.live || !FACE.client) return false;
+  let dead = !!FACE.until && performance.now() > FACE.until;
+  try { const ts = $("simliVideo").srcObject?.getTracks?.() || []; if (ts.length && ts.every(t => t.readyState === "ended")) dead = true; } catch (e) {}
+  if (dead) { faceFallback("La cara realista ha llegado a su tiempo máximo; sigue con el dibujo y la misma voz."); return false; }
+  return true;
+}
 let simliMod = null;
 function faceConnect(c) {
   faceDisconnect();
@@ -1421,7 +1435,7 @@ function faceConnect(c) {
       FACE.client = cl;
       await cl.start();
       if (sid !== FACE.sid) { try { cl.stop(); } catch (e) {} return false; }
-      FACE.live = true;
+      faceLive();
       FACE.faceId = d.faceId || FACE_BY_CASE[c.id];
       applyFrame();
       $("simliVideo").addEventListener("resize", () => applyFrame(), { once: true });
@@ -1504,7 +1518,7 @@ function anamConnect(c, sid) {
       await client.streamToVideoElement("simliVideo");
       if (sid !== FACE.sid) { cl.stop(); return false; }
       stream = client.createAgentAudioInputStream({ encoding: "pcm_s16le", sampleRate: 24000, channels: 1 });
-      FACE.live = true;
+      faceLive();
       FACE.faceId = d.faceId;
       applyFrame();
       $("simliVideo").addEventListener("resize", () => applyFrame(), { once: true });
@@ -1545,7 +1559,7 @@ document.addEventListener("securitypolicyviolation", e => {
 function faceDisconnect() {
   FACE.sid++;
   const cl = FACE.client;
-  FACE.client = null; FACE.live = false; FACE.ready = null; FACE.onSilent = null;
+  FACE.client = null; FACE.live = false; FACE.until = 0; FACE.ready = null; FACE.onSilent = null;
   const h = $("avatarHolder"); if (h) h.classList.remove("live", "poster", "playing", "connecting", "still");
   if ($("frameBtn")) { $("frameBtn").classList.add("hidden"); $("frameCtl").classList.add("hidden"); }
   if (cl) { try { cl.stop(); } catch (e) {} }
@@ -2552,6 +2566,7 @@ function withWatchdog(p, text) {
 async function speakRaw(text, live) {
   // Cara realista: si aún se está conectando se espera un poco; con cara, toda la voz pasa por ella
   if (!live && state.ttsOn && tts && text && FACE.ready && !FACE.live) await faceWait(4000);
+  if (!live) faceCheck();
   if (!live && state.ttsOn && tts && text && faceActive() && tts.stream) { live = tts.stream(null); if (live) live.push(text); }
   if (live) {
     // La voz ya va sonando por frases: se espera a que termine. Si no llegó a sonar nada, se usa la voz normal.

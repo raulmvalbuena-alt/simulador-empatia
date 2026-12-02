@@ -1,8 +1,8 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { CORS, gate, json, logCall, quotaReply } from "../llm/common.ts";
+import { CORS, appSetting, gate, json, logCall, quotaReply } from "../llm/common.ts";
 
 // Convierte la frase del personaje en voz y registra caracteres, duración estimada y latencia.
-// Por defecto OpenAI. En prueba (solo Docencia): ElevenLabs, con una voz de España por personaje y la emoción
+// Por defecto OpenAI. ElevenLabs para Docencia, o para todos si Docencia lo activa en su panel (default_voice), con una voz de España por personaje y la emoción
 // marcada en cada frase. Si ElevenLabs falla, se usa OpenAI para que el personaje no se quede mudo.
 const VOICES = ["alloy", "ash", "ballad", "coral", "echo", "fable", "nova", "onyx", "sage", "shimmer", "verse"];
 // Voces de la biblioteca de ElevenLabs (castellano peninsular), elegidas por edad y sexo del personaje
@@ -53,7 +53,7 @@ Deno.serve(async (req: Request) => {
     const headers = (ms: number, prov: string) => ({ ...CORS, "Content-Type": pcm ? "audio/pcm" : "audio/mpeg", "Cache-Control": "no-store", "X-Provider-Ms": String(ms), "X-Provider": prov, "Access-Control-Expose-Headers": "X-Provider-Ms, X-Provider" });
 
     const elKey = (Deno.env.get("ELEVENLABS_API_KEY") || "").replace(/[^\x21-\x7E]/g, "");
-    if (wantEL && elKey && g.prof?.is_admin) {
+    if (wantEL && elKey && (g.prof?.is_admin || (await appSetting("default_voice")) === "elevenlabs")) {
       const v = EL_VOICES[String(case_id)];
       const e = Math.max(0, Math.min(10, Math.round(Number(emotion) || 0)));
       const t0 = Date.now();

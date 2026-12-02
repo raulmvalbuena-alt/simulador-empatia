@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-s3KvqTjfT1Ur1WebVEAvn+kNhIxJOAm6LTlxnbd2NZk=' 'sha256-wTaF0oG7H8M+1H3GuOksqu59UAthTwzgF3zBFup+HJY=' 'sha256-Htp6uUJgC5BzkwroIhEQGPHKFcGnx65ra3LAMx/EGfE='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-+TsnQHqoWT60Yhl1aW0eWiFv4DDDt9fRaWy33m1NqT8=' 'sha256-8XRTP0C9B2FKIp23u4XcSfRmX4eyKaLekiCL5Iru/TA=' 'sha256-cl6pgbqDBMmfNaW8BJ2yT/Dt+iM6u7wHRw07q1w07VE='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulador de empatía · Urgencias</title>
@@ -890,6 +890,11 @@ h1, h2, h3 { letter-spacing: -0.01em; }
       <div class="muted" id="defProvMsg" role="status">Los participantes no eligen modelo: usan este. Tú puedes cambiarlo en cada sesión desde «Más opciones».</div>
     </div>
     <div class="card" style="display:grid; gap:10px">
+      <h2 style="font-size:17px">Voz del personaje para los participantes</h2>
+      <div class="seg" id="defVoiceSeg" role="group" aria-label="Voz del personaje para los participantes" style="max-width:360px"></div>
+      <div class="muted" id="defVoiceMsg" role="status">ElevenLabs suena más natural y gasta créditos de su plan. Si se satura o se agota, la voz pasa sola a OpenAI.</div>
+    </div>
+    <div class="card" style="display:grid; gap:10px">
       <h2 style="font-size:17px">Dar de alta a un participante</h2>
       <form id="inviteForm" class="invite-row" novalidate>
         <label class="sr-only" for="inviteEmail">Email del participante</label>
@@ -1226,7 +1231,7 @@ function noteVoiceProvider(res, body) {
 }
 function ttsBody(text, voiceOpt, format) {
   const c = currentCase();
-  const el = !!(state.profile && state.profile.is_admin) && voiceProv() === "elevenlabs" && !state.elDown;
+  const el = (state.profile && state.profile.is_admin ? voiceProv() === "elevenlabs" : state.defaultVoice === "elevenlabs") && !state.elDown;
   const voice = OPENAI_VOICES.includes(voiceOpt) ? voiceOpt : (c.gender === "f" ? "coral" : "ash");
   const instructions = `Eres ${c.name}${c.age ? ", de " + c.age + " años" : ""}. Habla en ${LANG_NAME[state.lang] || "castellano de España"}, con naturalidad, como una persona real en un servicio de Urgencias, no como un locutor. Emoción: ${c.emocion || "neutra"}, intensidad ${state.emotion ?? 5} de 10. Que se note la emoción en el tono, el ritmo y las pausas, sin exagerar.`;
   return { text, voice, instructions, session_id: state.dbId || null, ...(format ? { format } : {}), ...(el ? { provider: "elevenlabs", case_id: c.id, emotion: state.emotion ?? 5 } : {}) };
@@ -1457,10 +1462,12 @@ let anamMod = null;
 // Foto fija de cada personaje en Anam (misma persona y mismo encuadre que el vídeo), para que no aparezca primero el dibujo
 const ANAM_AVATAR = { box: "6cc28442-cccd-42a8-b6e4-24b7210a09c5", masa: "edcb8f1a-334f-4cdb-871c-5c513db806a7", via: "ae2ea8c1-db28-47e3-b6ea-493e4ed3c554", admision: "92b91f2a-4159-411f-b092-3e1b8663f6b9", pcr: "f1135251-ff04-47c8-b4de-01dd2320513b", torax: "ccf00c0e-7302-455b-ace2-057e0cf58127", antibiotico: "edf6fdcb-acab-44b8-b974-ded72665ee26", identificacion: "ecfb2ddb-80ec-4526-88a7-299a4738957c" };
 // Fotos de cada personaje (las mismas personas de Anam), copiadas a nuestro almacenamiento: no se pide nada a Anam al abrir la app
+const USE_PHOTOS = false; // Piloto: personajes dibujados. Las fotos siguen guardadas por si se recuperan.
 const facePhoto = (id, kind) => SB_URL + "/storage/v1/object/public/faces/" + id + "-" + (kind || "portrait") + ".webp";
 const anamPosterUrl = id => ANAM_AVATAR[id] ? facePhoto(id, "landscape") : "";
 /* Sin cara en vídeo: foto fija del personaje (Docencia puede elegir «Dibujo» para ver el dibujo con la emoción) */
 function facePhotoStatic(c) {
+  if (!USE_PHOTOS) return;
   if (faceWanted() && window.RTCPeerConnection) return;
   if (state.profile && state.profile.is_admin && faceMode() === "off") return;
   const h = $("avatarHolder"), img = $("facePoster");
@@ -2311,7 +2318,7 @@ function renderSetup() {
   const shown = state.fam ? ordered.filter(c => (FAMILIES.find(f => f[0] === state.fam) || [, , []])[2].includes(c.id)) : ordered;
   $("cases").innerHTML = shown.map(c => { const f = fitFor(c); const fam = famOf(c.id); return `
     <button type="button" class="case cv ${f.cls}" data-case="${c.id}" aria-pressed="${c.id === state.caseId}"${f.ok ? "" : ` disabled aria-disabled="true" title="Este caso no aplica a tu estamento"`}>
-      <span class="cv-face" aria-hidden="true">${ANAM_AVATAR[c.id] ? `<img src="${facePhoto(c.id)}" alt="" loading="lazy" decoding="async">` : faceSVG(c, c.inicio)}</span>
+      <span class="cv-face" aria-hidden="true">${USE_PHOTOS && ANAM_AVATAR[c.id] ? `<img src="${facePhoto(c.id)}" alt="" loading="lazy" decoding="async">` : faceSVG(c, c.inicio)}</span>
       <span class="cv-txt">
         <span class="cv-k">${esc(fam ? fam[1] : c.family || "")}</span>
         <span class="cv-t">${esc(c.name)}, ${c.age} · ${esc(c.title)}</span>
@@ -2320,7 +2327,7 @@ function renderSetup() {
     </button>`; }).join("");
   document.querySelectorAll("[data-case]").forEach(b => b.onclick = () => { state.caseId = b.dataset.case; facePreload(currentCase()); renderSetup(); });
   const sc = currentCase();
-  $("sheetCase").innerHTML = `<div class="cv-face">${ANAM_AVATAR[sc.id] ? `<img src="${facePhoto(sc.id)}" alt="">` : faceSVG(sc, sc.inicio)}</div><div style="min-width:0"><b>${esc(sc.name)}, ${sc.age}</b><span>${esc(sc.title)} · ${esc(sc.emocion)} ${sc.inicio}/10</span></div>`;
+  $("sheetCase").innerHTML = `<div class="cv-face">${USE_PHOTOS && ANAM_AVATAR[sc.id] ? `<img src="${facePhoto(sc.id)}" alt="">` : faceSVG(sc, sc.inicio)}</div><div style="min-width:0"><b>${esc(sc.name)}, ${sc.age}</b><span>${esc(sc.title)} · ${esc(sc.emocion)} ${sc.inicio}/10</span></div>`;
   const voiceOK = !!dict;
   seg("modeSeg", [["voice", "Hablar"], ["text", "Escribir"]], state.mode, v => { if (v === "voice" && !voiceOK) return; state.mode = v; renderSetup(); });
   $("modeSeg").querySelector('[data-v="voice"]').disabled = !voiceOK;
@@ -3345,6 +3352,7 @@ async function loadSettings() {
     const { data } = await sb.from("app_settings").select("key, value");
     const m = Object.fromEntries((data || []).map(r => [r.key, r.value]));
     state.defaultProvider = m.default_provider === "openai" ? "openai" : "anthropic";
+    state.defaultVoice = m.default_voice === "elevenlabs" ? "elevenlabs" : "openai";
     state.usdEur = Number(m.usd_eur) > 0 ? Number(m.usd_eur) : 0.88;
     try { const ff = m.face_frames_v2; state.faceFrames = typeof ff === "string" ? JSON.parse(ff) : (ff && typeof ff === "object" ? ff : {}); } catch (e) { state.faceFrames = {}; }
   } catch (e) { state.defaultProvider = "anthropic"; }
@@ -3590,6 +3598,13 @@ async function openAdmin() {
     $("defProvMsg").textContent = `Guardado: los participantes usarán ${v === "openai" ? "GPT" : "Claude"} desde su próxima sesión.`;
   });
   drawDef();
+  const drawVoice = () => seg("defVoiceSeg", [["openai", "OpenAI"], ["elevenlabs", "ElevenLabs"]], state.defaultVoice || "openai", async v => {
+    const { error } = await sb.from("app_settings").upsert({ key: "default_voice", value: v, updated_at: new Date().toISOString() });
+    if (error) { $("defVoiceMsg").textContent = "No se ha podido guardar: " + error.message; return; }
+    state.defaultVoice = v; drawVoice();
+    $("defVoiceMsg").textContent = `Guardado: los participantes oirán la voz de ${v === "elevenlabs" ? "ElevenLabs" : "OpenAI"} desde su próxima sesión (en un minuto como mucho).`;
+  });
+  drawVoice();
   $("usdEur").value = String(state.usdEur || 0.88).replace(".", ",");
   $("usdEurSave").onclick = async () => {
     const v = Number(String($("usdEur").value).replace(",", "."));

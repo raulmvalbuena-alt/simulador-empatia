@@ -66,6 +66,15 @@ export async function getProfile(id: string) {
   const { data } = await admin.from("profiles").select("role_label, is_admin, role_set_at").eq("id", id).maybeSingle();
   return data;
 }
+// Ajuste general de la app (lo cambia Docencia en su panel). Se guarda 60 s en memoria.
+const settingCache = new Map<string, { v: unknown; until: number }>();
+export async function appSetting(key: string) {
+  const c = settingCache.get(key);
+  if (c && c.until > Date.now()) return c.v;
+  const { data } = await admin.from("app_settings").select("value").eq("key", key).maybeSingle();
+  settingCache.set(key, { v: data?.value ?? null, until: Date.now() + 60_000 });
+  return data?.value ?? null;
+}
 // Registra una llamada al proveedor (sin contenido). No bloquea la respuesta.
 export function logCall(row: Record<string, unknown>) {
   if (row.session_id && !UUID.test(String(row.session_id))) row.session_id = null;

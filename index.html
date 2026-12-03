@@ -763,6 +763,7 @@ h1, h2, h3 { letter-spacing: -0.01em; }
         <button type="button" id="navPractice" data-nav="viewSetup">Practicar</button>
         <button type="button" id="navHistory" data-nav="viewHistory">Mis sesiones</button>
         <button type="button" id="navAdmin" data-nav="viewAdmin" class="hidden">Panel de Docencia</button>
+        <button type="button" id="navMetrics" data-nav="viewMetrics" class="hidden">Métricas</button>
         <button type="button" id="navLogout">Salir</button>
       </nav>
     </div>
@@ -903,14 +904,23 @@ h1, h2, h3 { letter-spacing: -0.01em; }
       </form>
       <div class="muted" id="inviteMsg" role="status"></div>
     </div>
-    <div class="card" style="display:grid; gap:14px">
-      <div class="page-h"><h2 style="font-size:19px">Consumo y rendimiento</h2>
+    <div class="card" style="display:grid; gap:12px">
+      <div><h2 style="font-size:17px">Participantes y sesiones</h2><div class="muted" style="font-size:13.5px">Toca un participante para ver sus sesiones.</div></div>
+      <div id="adminUsers"></div>
+    </div>
+  </section>
+
+
+  <!-- MÉTRICAS Y RENDIMIENTO (solo administradores) -->
+  <section id="viewMetrics" class="page hidden">
+    <div class="page-h"><h1>Métricas y rendimiento</h1>
         <div class="field-row" style="flex:0 0 auto; gap:8px">
           <label class="sr-only" for="mRange">Periodo</label>
           <select id="mRange" style="min-width:150px"><option value="7">Últimos 7 días</option><option value="30" selected>Últimos 30 días</option><option value="3650">Todo</option></select>
           <button class="btn ghost small" id="mExport" type="button">Exportar llamadas (CSV)</button>
         </div>
-      </div>
+    </div>
+    <div class="card" style="display:grid; gap:14px">
       <div class="stats" id="mTiles"></div>
       <div>
         <h3 class="mh">Tiempo de turno (lo que nota el usuario)</h3>
@@ -922,12 +932,7 @@ h1, h2, h3 { letter-spacing: -0.01em; }
       <details><summary>Precios usados para el coste (USD, editables) y cambio a euros</summary><div class="invite-row" style="margin-top:10px; align-items:center"><label for="usdEur" class="muted" style="white-space:nowrap">1 USD =</label><input type="text" inputmode="decimal" id="usdEur" style="max-width:110px"><span class="muted">€</span><button class="btn ghost small" id="usdEurSave" type="button">Guardar cambio</button><span class="muted" id="usdEurMsg" role="status"></span></div><div id="mPrices" style="margin-top:10px"></div></details>
       <p class="muted" style="margin:0">Coste estimado en euros: precios de la tabla (en dólares) convertidos con el cambio indicado. La duración de la voz del personaje se estima por caracteres. Para el importe exacto, consulta la facturación de Anthropic y OpenAI.</p>
     </div>
-    <div class="card" style="display:grid; gap:12px">
-      <div><h2 style="font-size:17px">Participantes y sesiones</h2><div class="muted" style="font-size:13.5px">Toca un participante para ver sus sesiones.</div></div>
-      <div id="adminUsers"></div>
-    </div>
   </section>
-
 
   <!-- CONFIGURAR -->
   <section id="viewSetup" class="setup hidden">
@@ -3264,7 +3269,7 @@ state.dbId = null;
 state.viewOnly = false;
 
 const APP_URL = location.origin + location.pathname;
-const VIEWS_EXTRA = ["viewLogin", "viewPassword", "viewConsent", "viewHistory", "viewAdmin"];
+const VIEWS_EXTRA = ["viewLogin", "viewPassword", "viewConsent", "viewHistory", "viewAdmin", "viewMetrics"];
 const _show = window.show;
 window.show = function (view) {
   VIEWS_EXTRA.forEach(v => $(v).classList.toggle("hidden", v !== view));
@@ -3336,6 +3341,7 @@ async function enterApp() {
   $("userBox").classList.remove("hidden");
   $("userPseudo").textContent = p.pseudonym;
   $("navAdmin").classList.toggle("hidden", !p.is_admin);
+  $("navMetrics").classList.toggle("hidden", !p.is_admin);
   $("alias").value = p.pseudonym;
   $("aliasShow").textContent = p.pseudonym;
   if (p.role_label && ROLE_SHORT.some(r => r[0] === p.role_label)) { $("role").value = p.role_label; state.role = p.role_label; }
@@ -3587,6 +3593,21 @@ async function openStoredReport(id) {
   const ra = $("againBtn"); if (ra) ra.textContent = "Volver a practicar este caso";
 }
 
+/* ---------- Métricas y rendimiento (pantalla propia) ---------- */
+function openMetrics() {
+  if (!state.profile.is_admin) return;
+  show("viewMetrics");
+  $("usdEur").value = String(state.usdEur || 0.88).replace(".", ",");
+  $("usdEurSave").onclick = async () => {
+    const v = Number(String($("usdEur").value).replace(",", "."));
+    if (!(v > 0.3 && v < 3)) { $("usdEurMsg").textContent = "Pon un valor entre 0,3 y 3."; return; }
+    const { error } = await sb.from("app_settings").upsert({ key: "usd_eur", value: v, updated_at: new Date().toISOString() });
+    if (error) { $("usdEurMsg").textContent = "No se ha podido guardar: " + error.message; return; }
+    state.usdEur = v; $("usdEurMsg").textContent = "Guardado."; loadMetrics();
+  };
+  loadMetrics();
+}
+
 /* ---------- Panel de Docencia ---------- */
 async function openAdmin() {
   if (!state.profile.is_admin) return;
@@ -3605,14 +3626,6 @@ async function openAdmin() {
     $("defVoiceMsg").textContent = `Guardado: los participantes oirán la voz de ${v === "elevenlabs" ? "ElevenLabs" : "OpenAI"} desde su próxima sesión (en un minuto como mucho).`;
   });
   drawVoice();
-  $("usdEur").value = String(state.usdEur || 0.88).replace(".", ",");
-  $("usdEurSave").onclick = async () => {
-    const v = Number(String($("usdEur").value).replace(",", "."));
-    if (!(v > 0.3 && v < 3)) { $("usdEurMsg").textContent = "Pon un valor entre 0,3 y 3."; return; }
-    const { error } = await sb.from("app_settings").upsert({ key: "usd_eur", value: v, updated_at: new Date().toISOString() });
-    if (error) { $("usdEurMsg").textContent = "No se ha podido guardar: " + error.message; return; }
-    state.usdEur = v; $("usdEurMsg").textContent = "Guardado."; openAdmin();
-  };
   $("adminUsers").innerHTML = `<span class="spinner"></span>Cargando…`;
   let users = null;
   try { ({ users } = await fnJSON("admin", { action: "list" })); } catch (e) { users = null; }
@@ -3620,7 +3633,6 @@ async function openAdmin() {
     sb.from("sessions").select("id, user_id, case_id, level, provider, role_label, started_at, duration_s, total, exited, hints, scores, feedback, oculta:report->oculta_descubierta").order("started_at", { ascending: false }).limit(500),
     sb.from("profiles").select("id, pseudonym, role_label, is_admin, res_year, specialty, role_set_at")
   ]);
-  loadMetrics();
   const ps = new Map((profs || []).map(p => [p.id, p.pseudonym]));
   const pf = new Map((profs || []).map(p => [p.id, p]));
   state.adminRows = (sess || []).map(s => ({ ...s, pseudonym: ps.get(s.user_id) || "—", res_year: pf.get(s.user_id)?.res_year ?? null, specialty: pf.get(s.user_id)?.specialty ?? null }));
@@ -3824,6 +3836,7 @@ $("delOk").onclick = async () => {
 $("navPractice").onclick = () => { if (!$("viewSession").classList.contains("hidden")) { askFinish(); return; } renderSetup(); show("viewSetup"); };
 $("navHistory").onclick = () => { if (!$("viewSession").classList.contains("hidden")) { askFinish(); return; } openHistory(); };
 $("navAdmin").onclick = () => { if (!$("viewSession").classList.contains("hidden")) { askFinish(); return; } openAdmin(); };
+$("navMetrics").onclick = () => { if (!$("viewSession").classList.contains("hidden")) { askFinish(); return; } openMetrics(); };
 $("navLogout").onclick = async () => { if (!$("viewSession").classList.contains("hidden")) exitSession(); await sb.auth.signOut(); showLogin("Has cerrado la sesión."); };
 
 /* ---------- Arranque ---------- */

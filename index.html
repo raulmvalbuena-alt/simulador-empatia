@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-+TsnQHqoWT60Yhl1aW0eWiFv4DDDt9fRaWy33m1NqT8=' 'sha256-8XRTP0C9B2FKIp23u4XcSfRmX4eyKaLekiCL5Iru/TA=' 'sha256-UG2qfShsN8db7ZSYFNpLO4eM4sckUlv8FIDggaYtskU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-+TsnQHqoWT60Yhl1aW0eWiFv4DDDt9fRaWy33m1NqT8=' 'sha256-8XRTP0C9B2FKIp23u4XcSfRmX4eyKaLekiCL5Iru/TA=' 'sha256-yTeFotb1o//XvSmYa9JiJ4KFsBsd20E3F9eSSd9sNp8='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulador de empatía · Urgencias</title>
@@ -3638,13 +3638,33 @@ async function openAdmin() {
   const ps = new Map((profs || []).map(p => [p.id, p.pseudonym]));
   const pf = new Map((profs || []).map(p => [p.id, p]));
   state.adminRows = (sess || []).map(s => ({ ...s, pseudonym: ps.get(s.user_id) || "—", res_year: pf.get(s.user_id)?.res_year ?? null, specialty: pf.get(s.user_id)?.specialty ?? null }));
-  const done = state.adminRows.filter(s => s.total != null);
-  const avg = done.length ? Math.round(done.reduce((a, s) => a + s.total, 0) / done.length) : null;
-  $("adminStats").innerHTML = `
-    <div class="stat"><b>${new Set(state.adminRows.map(s => s.user_id)).size}</b><span>participantes con sesiones</span></div>
-    <div class="stat"><b>${state.adminRows.length}</b><span>sesiones</span></div>
-    <div class="stat"><b>${done.length}</b><span>con informe</span></div>
-    <div class="stat"><b>${avg ?? "—"}</b><span>nota media</span></div>`;
+  // Cabecera: embudo de participación y desglose por estamento (sin administradores)
+  const adminIds = new Set((profs || []).filter(p => p.is_admin).map(p => p.id));
+  const partSess = state.adminRows.filter(s => !adminIds.has(s.user_id));
+  const withSess = new Set(partSess.map(s => s.user_id));
+  const withRep = new Set(partSess.filter(s => s.total != null).map(s => s.user_id));
+  const partUsers = users ? users.filter(u => !u.is_admin) : null;
+  const nIn = partUsers ? partUsers.filter(u => u.last_sign_in_at).length : null;
+  const funnel = [
+    [partUsers ? partUsers.length : "—", "invitados"],
+    [nIn ?? "—", "han entrado"],
+    [withSess.size, "con sesiones"],
+    [withRep.size, "con al menos un informe"]];
+  const roleRows = ROLE_SHORT.map(([val, short]) => {
+    const ppl = (profs || []).filter(p => !p.is_admin && p.role_label === val);
+    const ids = new Set(ppl.map(p => p.id));
+    const rep = partSess.filter(s => s.total != null && (s.role_label || pf.get(s.user_id)?.role_label) === val);
+    const avg = rep.length ? Math.round(rep.reduce((a, s) => a + s.total, 0) / rep.length) : null;
+    return { short, reg: ppl.length, sess: [...withSess].filter(id => ids.has(id)).length, rep: rep.length, avg };
+  });
+  const pending = partUsers ? partUsers.filter(u => !u.role_label).length : null;
+  $("adminStats").innerHTML = funnel.map(([n, t]) => `<div class="stat"><b>${n}</b><span>${t}</span></div>`).join("") + `
+    <div class="card table-card" style="grid-column: 1 / -1; padding:0">
+      <table class="dtable"><thead><tr><th>Estamento</th><th>Registrados</th><th>Con sesiones</th><th>Informes</th><th>Nota media</th></tr></thead><tbody>
+      ${roleRows.map(r => `<tr><td>${esc(r.short)}</td><td>${r.reg}</td><td>${r.sess}</td><td>${r.rep}</td><td>${r.avg ?? "—"}</td></tr>`).join("")}
+      </tbody></table>
+      <p class="muted" style="margin:8px 12px 10px; font-size:13px">Sin contar administradores.${pending ? ` ${pending} invitado${pending === 1 ? "" : "s"} aún sin estamento (lo eligen al entrar por primera vez).` : ""} La nota media se calcula por estamento porque cada uno usa su propia escala.</p>
+    </div>`;
   // Coste por sesión (todas las llamadas de esas sesiones)
   const costBy = new Map();
   const ids = state.adminRows.map(s => s.id);

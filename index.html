@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-+TsnQHqoWT60Yhl1aW0eWiFv4DDDt9fRaWy33m1NqT8=' 'sha256-8XRTP0C9B2FKIp23u4XcSfRmX4eyKaLekiCL5Iru/TA=' 'sha256-t3MuoYEXPdf0u/HAwLow5DDP1bgNBqTEQDMs/w8WJY4='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-+TsnQHqoWT60Yhl1aW0eWiFv4DDDt9fRaWy33m1NqT8=' 'sha256-8XRTP0C9B2FKIp23u4XcSfRmX4eyKaLekiCL5Iru/TA=' 'sha256-UG2qfShsN8db7ZSYFNpLO4eM4sckUlv8FIDggaYtskU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulador de empatía · Urgencias</title>
@@ -896,11 +896,12 @@ h1, h2, h3 { letter-spacing: -0.01em; }
       <div class="muted" id="defVoiceMsg" role="status">ElevenLabs suena más natural y gasta créditos de su plan. Si se satura o se agota, la voz pasa sola a OpenAI.</div>
     </div>
     <div class="card" style="display:grid; gap:10px">
-      <h2 style="font-size:17px">Dar de alta a un participante</h2>
+      <h2 style="font-size:17px">Dar de alta participantes</h2>
+      <div class="muted" style="font-size:13.5px">Hasta 5 a la vez, separados por comas o espacios.</div>
       <form id="inviteForm" class="invite-row" novalidate>
-        <label class="sr-only" for="inviteEmail">Email del participante</label>
-        <input type="email" id="inviteEmail" placeholder="nombre@ejemplo.com" autocomplete="off">
-        <button class="btn" id="inviteBtn" type="submit">Enviar invitación</button>
+        <label class="sr-only" for="inviteEmail">Emails de los participantes (hasta 5)</label>
+        <input type="text" inputmode="email" id="inviteEmail" placeholder="nombre@ejemplo.com, otra@ejemplo.com" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button class="btn" id="inviteBtn" type="submit">Enviar invitaciones</button>
       </form>
       <div class="muted" id="inviteMsg" role="status"></div>
     </div>
@@ -3629,6 +3630,7 @@ async function openAdmin() {
   $("adminUsers").innerHTML = `<span class="spinner"></span>Cargando…`;
   let users = null;
   try { ({ users } = await fnJSON("admin", { action: "list" })); } catch (e) { users = null; }
+  state.adminEmails = users ? new Set(users.map(u => String(u.email || "").toLowerCase())) : null;
   const [{ data: sess }, { data: profs }] = await Promise.all([
     sb.from("sessions").select("id, user_id, case_id, level, provider, role_label, started_at, duration_s, total, exited, hints, scores, feedback, oculta:report->oculta_descubierta").order("started_at", { ascending: false }).limit(500),
     sb.from("profiles").select("id, pseudonym, role_label, is_admin, res_year, specialty, role_set_at")
@@ -3795,17 +3797,32 @@ $("mExport").onclick = () => {
   document.body.appendChild(a); a.click(); a.remove();
 };
 
+const INVITE_MAX = 5;
 $("inviteForm").addEventListener("submit", async e => {
   e.preventDefault();
-  const email = $("inviteEmail").value.trim();
-  $("inviteBtn").disabled = true; $("inviteMsg").textContent = "Enviando invitación…";
-  try {
-    await fnJSON("admin", { action: "invite", email, redirectTo: APP_URL });
-    $("inviteMsg").textContent = `Invitación enviada a ${email}. Recibirá un correo con el enlace de acceso.`;
-    $("inviteEmail").value = "";
-    openAdmin();
-  } catch (err) { $("inviteMsg").textContent = "No se ha podido invitar: " + (err.message || ""); }
+  const msg = t => { $("inviteMsg").textContent = t; };
+  const list = [...new Set($("inviteEmail").value.split(/[\s,;]+/).map(x => x.trim().toLowerCase()).filter(Boolean))];
+  if (!list.length) { msg("Escribe al menos un email."); return; }
+  if (list.length > INVITE_MAX) { msg(`Máximo ${INVITE_MAX} emails a la vez (has puesto ${list.length}).`); return; }
+  const bad = list.filter(x => !validEmail(x));
+  if (bad.length) { msg("Revisa estos emails, no son válidos: " + bad.join(", ")); return; }
+  const known = state.adminEmails || new Set();
+  const already = list.filter(x => known.has(x)), todo = list.filter(x => !known.has(x));
+  if (!todo.length) { msg("Ya están dados de alta: " + already.join(", ")); return; }
+  if (!confirm(`Se va a enviar la invitación a ${todo.length === 1 ? "esta persona" : `estas ${todo.length} personas`}:\n\n${todo.join("\n")}${already.length ? `\n\nSe omiten porque ya están dados de alta: ${already.join(", ")}` : ""}\n\n¿Continuar?`)) return;
+  $("inviteBtn").disabled = true;
+  const ok = [], fail = [];
+  for (const [i, email] of todo.entries()) {
+    msg(`Enviando ${i + 1} de ${todo.length}…`);
+    try { await fnJSON("admin", { action: "invite", email, redirectTo: APP_URL }); ok.push(email); }
+    catch (err) { fail.push(`${email} (${err.message || "error"})`); }
+    if (i < todo.length - 1) await new Promise(r => setTimeout(r, 1000));
+  }
   $("inviteBtn").disabled = false;
+  // En el cuadro quedan solo los que fallaron, para reintentarlos
+  $("inviteEmail").value = fail.map(f => f.split(" ")[0]).join(", ");
+  msg([ok.length ? `Invitación enviada a: ${ok.join(", ")}.` : "", fail.length ? `No se ha podido invitar a: ${fail.join(", ")}.` : "", already.length ? `Ya estaban dados de alta: ${already.join(", ")}.` : ""].filter(Boolean).join(" "));
+  if (ok.length) openAdmin();
 });
 $("exportCsv").onclick = () => {
   const rows = state.adminRows || [];

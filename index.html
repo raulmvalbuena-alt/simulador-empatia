@@ -693,6 +693,16 @@ h1, h2, h3 { letter-spacing: -0.01em; }
 .r-head { grid-template-columns: 96px 1fr; gap: 16px; }
 .r-head svg { width: 96px; height: 96px; }
 .r-head h1 { font-size: 22px; }
+/* Móvil: nota y título lado a lado; resumen y barras a todo el ancho debajo */
+@media (max-width: 560px) {
+  .r-head { grid-template-columns: 96px 1fr; column-gap: 16px; row-gap: 10px; align-items: start; }
+  .r-head > div { display: contents; }
+  .r-head > svg { grid-row: 1 / span 2; align-self: center; }
+  .r-head > div > * { grid-column: 1 / -1; }
+  .r-head > div > h1, .r-head > div > .r-meta { grid-column: 2; }
+  .r-head > div > h1 { align-self: end; }
+  .r-head .bars { grid-template-columns: 1fr; width: 100%; justify-self: stretch; }
+}
 .next { border-radius: 14px; padding: 18px 20px; }
 .next .say { font-size: clamp(18px, 2.2vw, 22px); font-weight: 600; }
 

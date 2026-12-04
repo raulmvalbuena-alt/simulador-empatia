@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-n4GAMI/fh/JySYK1I1v6bbVZiGAqeG1BFwibYcjaMPI=' 'sha256-kWpheY6PMajz4au1RomYqopyudBllmO15OxX/zdaxg8=' 'sha256-iSHinrhuY1SIK0RBRJqC4YqOulobd5ZBb9d+WpHmGwI='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-n4GAMI/fh/JySYK1I1v6bbVZiGAqeG1BFwibYcjaMPI=' 'sha256-w9X/BmM8pDu5AZFsG2u6ctPCxTLb8pY4d/TvvDvEkOk=' 'sha256-e+8Pz8E8CGmrr/TVIOFSmBBB/9HT6eu6q4ohM4yDGQE='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulador de empatía · Urgencias</title>
@@ -2385,6 +2385,7 @@ function fitFor(c) {
 }
 function pickRole(v) {
   $("role").value = v; state.role = v;
+  if (window.loadWall) loadWall(true);
   const k = roleKind();
   if (!(CASE_ROLES[state.caseId] || []).includes(k)) {
     const best = CASES.find(c => (CASE_ROLES[c.id] || []).length === 1 && CASE_ROLES[c.id][0] === k) || CASES.find(c => (CASE_ROLES[c.id] || []).includes(k));
@@ -3807,9 +3808,11 @@ function agoTxt(ts) {
   const d = Math.round(h / 24); return d === 1 ? "ayer" : `hace ${d} días`;
 }
 async function loadWall(force) {
-  if (!state.profile || (!force && Date.now() - wallAt < 60000)) return;
-  wallAt = Date.now();
-  const { data, error } = await sb.rpc("team_wall");
+  const role = ($("role") && $("role").value) || null;
+  if (!state.profile || (!force && role === loadWall.role && Date.now() - wallAt < 60000)) return;
+  wallAt = Date.now(); loadWall.role = role;
+  const { data, error } = await sb.rpc("team_wall", { p_role: role });
+  if (role !== (($("role") && $("role").value) || null)) return; // cambió de estamento mientras cargaba
   const box = $("wall");
   if (error || !data || (data.small && !(data.events || []).length)) { box.classList.add("hidden"); return; }
   const team = String(data.role || "").split(" /")[0];

@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-EnkZvIvO+BWsibH+LeVntnP/V/qPVd+ceged+rwrwY0=' 'sha256-kWpheY6PMajz4au1RomYqopyudBllmO15OxX/zdaxg8=' 'sha256-9kXkT61cKs2wgOLV/D85ZQDj/XAtZCj/sHLhchAVohE='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-n4GAMI/fh/JySYK1I1v6bbVZiGAqeG1BFwibYcjaMPI=' 'sha256-kWpheY6PMajz4au1RomYqopyudBllmO15OxX/zdaxg8=' 'sha256-iSHinrhuY1SIK0RBRJqC4YqOulobd5ZBb9d+WpHmGwI='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulador de empatía · Urgencias</title>
@@ -1215,21 +1215,33 @@ const SB_URL = "https://gkdayvzuvkygttvptuit.supabase.co";
 const SB_KEY = "sb_publishable_Ffx9CfPiWedqOenXfXwCiA_ra6DXvT3";
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, detectSessionInUrl: true } });
 
+// El servidor ya no reconoce la sesión (por ejemplo, se cerró desde otro dispositivo o caducó): volver a entrar
+let goneShown = false;
+async function sessionGone() {
+  if (goneShown) return; goneShown = true;
+  try { await sb.auth.signOut({ scope: "local" }); } catch (e) {}
+  if (typeof showLogin === "function") showLogin("Tu sesión se ha cerrado (por ejemplo, porque saliste en otro dispositivo). Vuelve a entrar.");
+  setTimeout(() => { goneShown = false; }, 5000);
+}
 async function fnFetch(name, body, signal) {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) throw { code: "no_session", message: "Tu sesión ha caducado. Vuelve a entrar." };
   const isForm = body instanceof FormData;
-  return fetch(`${SB_URL}/functions/v1/${name}`, {
+  const res = await fetch(`${SB_URL}/functions/v1/${name}`, {
     method: "POST",
     headers: { Authorization: `Bearer ${session.access_token}`, apikey: SB_KEY, ...(isForm ? {} : { "Content-Type": "application/json" }) },
     body: isForm ? body : JSON.stringify(body),
     signal
   });
+  // Un rechazo de acceso puede ser porque la sesión ya no existe en el servidor: se comprueba y, si es así, se pide entrar de nuevo
+  if (res.status === 401 || res.status === 403) sb.auth.getUser().then(({ data, error }) => { if (error || !data?.user) sessionGone(); }).catch(() => {});
+  return res;
 }
 async function fnJSON(name, body, signal) {
   const res = await fnFetch(name, body, signal);
   let data = {};
   try { data = await res.json(); } catch (e) {}
+  if (res.status === 401) throw { code: "no_session", message: "Tu sesión ha caducado. Vuelve a entrar." };
   if (!res.ok) throw { code: data.code || (res.status === 429 ? "rate_limited" : "server_error"), message: data.error || "Error del servidor", detail: data.detail };
   return data;
 }
@@ -4164,7 +4176,8 @@ $("navPractice").onclick = () => { if (!$("viewSession").classList.contains("hid
 $("navHistory").onclick = () => { if (!$("viewSession").classList.contains("hidden")) { askFinish(); return; } openHistory(); };
 $("navAdmin").onclick = () => { if (!$("viewSession").classList.contains("hidden")) { askFinish(); return; } openAdmin(); };
 $("navMetrics").onclick = () => { if (!$("viewSession").classList.contains("hidden")) { askFinish(); return; } openMetrics(); };
-$("navLogout").onclick = async () => { if (!$("viewSession").classList.contains("hidden")) exitSession(); await sb.auth.signOut(); showLogin("Has cerrado la sesión."); };
+// «Salir» cierra solo este dispositivo: no expulsa al mismo usuario en su móvil u ordenador
+$("navLogout").onclick = async () => { if (!$("viewSession").classList.contains("hidden")) exitSession(); await sb.auth.signOut({ scope: "local" }); showLogin("Has cerrado la sesión."); };
 
 /* ---------- Arranque ---------- */
 VIEWS_EXTRA.forEach(v => $(v).classList.add("hidden"));

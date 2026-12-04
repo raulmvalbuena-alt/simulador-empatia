@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-+TsnQHqoWT60Yhl1aW0eWiFv4DDDt9fRaWy33m1NqT8=' 'sha256-8XRTP0C9B2FKIp23u4XcSfRmX4eyKaLekiCL5Iru/TA=' 'sha256-1REibwQENt9p6u+IEsSYY1na75Oc1gU1nG4JmUcp3pI='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-+TsnQHqoWT60Yhl1aW0eWiFv4DDDt9fRaWy33m1NqT8=' 'sha256-8XRTP0C9B2FKIp23u4XcSfRmX4eyKaLekiCL5Iru/TA=' 'sha256-0mscF2SPV7krYWIPmhwsvpoPz5vupDafTl9DxqfllVk='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulador de empatía · Urgencias</title>
@@ -3656,35 +3656,28 @@ async function openAdmin() {
   const withRep = new Set(partSess.filter(s => s.total != null).map(s => s.user_id));
   const partUsers = users ? users.filter(u => !u.is_admin) : null;
   const nIn = partUsers ? partUsers.filter(u => u.last_sign_in_at).length : null;
-  const funnel = [
-    [partUsers ? partUsers.length : "—", "invitados"],
-    [nIn ?? "—", "han entrado"],
-    [withSess.size, "han abierto un caso"],
-    [withRep.size, "tienen al menos un informe"]];
-  // Tabla por estamento: todo en personas, salvo «Informes» y la nota; filas que suman los totales de arriba
-  const userById = new Map((users || []).map(u => [u.id, u]));
+  // Tabla por estamento: personas registradas y con sesiones; informes, nota y duración de las sesiones con informe
   const people = (profs || []).filter(p => !p.is_admin);
-  const mins = rep => { const d = rep.filter(s => s.duration_s > 0); return d.length ? Math.round(d.reduce((a, s) => a + s.duration_s, 0) / d.length / 60) : null; };
-  const rowFor = (short, ppl, rep) => {
-    const ids = new Set(ppl.map(p => p.id));
-    return { short, inv: ppl.length, inn: users ? ppl.filter(p => userById.get(p.id)?.last_sign_in_at).length : "—",
-      sess: [...withSess].filter(id => ids.has(id)).length, wrep: [...withRep].filter(id => ids.has(id)).length,
-      rep: rep.length, avg: rep.length ? Math.round(rep.reduce((a, s) => a + s.total, 0) / rep.length) : null, min: mins(rep) };
-  };
   const reps = partSess.filter(s => s.total != null);
   const roleOf = s => pf.get(s.user_id)?.role_label || s.role_label || "";
-  const roleRows = ROLE_SHORT.map(([val, short]) => rowFor(short, people.filter(p => p.role_label === val), reps.filter(s => roleOf(s) === val)))
-    .filter(r => r.inv || r.rep);
-  const noRole = people.filter(p => !p.role_label);
-  if (noRole.length) roleRows.push(rowFor("Sin estamento", noRole, reps.filter(s => !roleOf(s))));
-  const tot = rowFor("Total", people, reps);
-  const tr = (r, cls) => `<tr${cls ? ` class="${cls}"` : ""}><td>${esc(r.short)}</td><td>${r.inv}</td><td>${r.inn}</td><td>${r.sess}</td><td>${r.wrep}</td><td>${r.rep}</td><td>${r.avg ?? "—"}</td><td>${r.min != null ? r.min + " min" : "—"}</td></tr>`;
+  const funnel = [
+    [partUsers ? partUsers.length : "—", "invitados"],
+    [people.filter(p => p.role_label).length, "registrados"],
+    [reps.length, "sesiones con informe"],
+    [partSess.length - reps.length, "sesiones no finalizadas"]];
+  const mins = rep => { const d = rep.filter(s => s.duration_s > 0); return d.length ? Math.round(d.reduce((a, s) => a + s.duration_s, 0) / d.length / 60) : null; };
+  const roleRows = ROLE_SHORT.map(([val, short]) => {
+    const ids = new Set(people.filter(p => p.role_label === val).map(p => p.id));
+    const rep = reps.filter(s => roleOf(s) === val);
+    return { short, reg: ids.size, sess: [...withSess].filter(id => ids.has(id)).length, rep: rep.length,
+      avg: rep.length ? Math.round(rep.reduce((a, s) => a + s.total, 0) / rep.length) : null, min: mins(rep) };
+  });
   $("adminStats").innerHTML = funnel.map(([n, t]) => `<div class="stat"><b>${n}</b><span>${t}</span></div>`).join("") + `
     <div class="card table-card" style="grid-column: 1 / -1; padding:0; overflow-x:auto">
-      <table class="dtable"><thead><tr><th>Estamento</th><th>Invitados</th><th>Han entrado</th><th>Han abierto un caso</th><th>Con informe</th><th>Informes</th><th>Nota media</th><th>Duración media</th></tr></thead><tbody>
-      ${roleRows.map(r => tr(r)).join("")}${tr(tot, "tot")}
+      <table class="dtable"><thead><tr><th>Estamento</th><th>Registrados</th><th>Con sesiones</th><th>Informes</th><th>Nota media</th><th>Duración media</th></tr></thead><tbody>
+      ${roleRows.map(r => `<tr><td>${esc(r.short)}</td><td>${r.reg}</td><td>${r.sess}</td><td>${r.rep}</td><td>${r.avg ?? "—"}</td><td>${r.min != null ? r.min + " min" : "—"}</td></tr>`).join("")}
       </tbody></table>
-      <p class="muted" style="margin:8px 12px 10px; font-size:13px">Personas, sin contar administradores. «Informes», «Nota media» y «Duración media» se refieren a las sesiones con informe. «Sin estamento»: invitados que aún no han entrado o que entraron y no lo eligieron. Una conversación de 2–3 minutos suele sacar menos nota que una completa.</p>
+      <p class="muted" style="margin:8px 12px 10px; font-size:13px">Sin contar administradores. Registrados: han entrado y elegido estamento. «Con sesiones» son personas; «Informes», «Nota media» y «Duración media», sesiones con informe. No finalizadas: abiertas o abandonadas sin informe.</p>
     </div>`;
   // Coste por sesión (todas las llamadas de esas sesiones)
   const costBy = new Map();

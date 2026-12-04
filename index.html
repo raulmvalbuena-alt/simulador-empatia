@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-n4GAMI/fh/JySYK1I1v6bbVZiGAqeG1BFwibYcjaMPI=' 'sha256-w9X/BmM8pDu5AZFsG2u6ctPCxTLb8pY4d/TvvDvEkOk=' 'sha256-e+8Pz8E8CGmrr/TVIOFSmBBB/9HT6eu6q4ohM4yDGQE='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-4TMF0BQmRgOL9tkdZ0Pjva/vYdcEjHPfHKsDMlCbYUY=' 'sha256-TRe42bQOpMmAELRV3XLhuMeemzeD0T17LcH+XglniwM=' 'sha256-8RrpCow8D49I6QXWJZYz4DO+t8PYw8PMpVBj3pfi5ZU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulador de empatía · Urgencias</title>
@@ -121,7 +121,18 @@ main { max-width: 1180px; margin: 0 auto; padding: 8px 16px 120px; }
 .wall { border: 1px solid var(--line); background: var(--surface); border-radius: 14px; padding: 14px 16px; margin: 4px 0 14px; }
 .wall.hidden { display: none; }
 .wall-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-.linkish { background: none; border: 0; padding: 0; font: inherit; font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--accent); cursor: pointer; }
+.linkish { white-space: nowrap; background: none; border: 0; padding: 0; font: inherit; font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--accent); cursor: pointer; }
+.wall-tog { display: flex; align-items: baseline; gap: 8px; background: none; border: 0; padding: 0; font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; text-align: left; cursor: default; min-width: 0; }
+.wall-sum, .wall-chev { display: none; }
+@media (max-width: 700px) {
+  .wall { padding: 12px 14px; margin-bottom: 12px; }
+  .wall-tog { cursor: pointer; flex-wrap: wrap; align-items: center; }
+  .wall-sum { display: inline; text-transform: none; letter-spacing: 0; font-weight: 600; font-size: 13.5px; color: var(--ink); }
+  .wall-chev { display: inline-block; transition: transform .2s; align-self: center; }
+  .wall:not(.open) .wall-stats, .wall:not(.open) .wall-list { display: none; }
+  .wall.open .wall-chev { transform: rotate(180deg); }
+  .wall.open .wall-sum { display: none; }
+}
 .wall-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0 4px; }
 .wall-stats div { background: var(--sunk); border-radius: 10px; padding: 8px 12px; display: grid; }
 .wall-stats b { font-size: 22px; line-height: 1.15; color: var(--ink); }
@@ -960,6 +971,11 @@ h1, h2, h3 { letter-spacing: -0.01em; }
       <div class="muted" id="defVoiceMsg" role="status">ElevenLabs suena más natural y gasta créditos de su plan. Si se satura o se agota, la voz pasa sola a OpenAI.</div>
     </div>
     <div class="card" style="display:grid; gap:10px">
+      <h2 style="font-size:17px">Personajes: fotos o dibujos</h2>
+      <div class="seg" id="defFaceSeg" role="group" aria-label="Personajes: fotos o dibujos" style="max-width:360px"></div>
+      <div class="muted" id="defFaceMsg" role="status">Para todos, en las tarjetas de los casos y en la sesión. Con dibujos, la cara cambia de gesto con la emoción; con fotos, la imagen es fija.</div>
+    </div>
+    <div class="card" style="display:grid; gap:10px">
       <h2 style="font-size:17px">Dar de alta participantes</h2>
       <div class="muted" style="font-size:13.5px">Hasta 5 a la vez, separados por comas o espacios.</div>
       <form id="inviteForm" class="invite-row" novalidate>
@@ -1013,7 +1029,7 @@ h1, h2, h3 { letter-spacing: -0.01em; }
         <p class="lede">Elige a quién atiendes y entra al box: sesiones de 8 a 12 minutos con informe al final.</p>
       </div>
       <section class="wall hidden" id="wall" aria-labelledby="wallTitle">
-        <div class="wall-h"><span id="wallTitle"></span><button type="button" class="linkish" id="wallMine">Mis insignias</button></div>
+        <div class="wall-h"><button type="button" class="wall-tog" id="wallTog" aria-expanded="false"><span id="wallTitle"></span><span class="wall-sum" id="wallSum"></span><svg class="wall-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><button type="button" class="linkish" id="wallMine">Mis insignias</button></div>
         <div class="wall-stats" id="wallStats"></div>
         <ul class="wall-list" id="wallList"></ul>
       </section>
@@ -1550,12 +1566,13 @@ let anamMod = null;
 // Foto fija de cada personaje en Anam (misma persona y mismo encuadre que el vídeo), para que no aparezca primero el dibujo
 const ANAM_AVATAR = { box: "6cc28442-cccd-42a8-b6e4-24b7210a09c5", masa: "edcb8f1a-334f-4cdb-871c-5c513db806a7", via: "ae2ea8c1-db28-47e3-b6ea-493e4ed3c554", admision: "92b91f2a-4159-411f-b092-3e1b8663f6b9", pcr: "f1135251-ff04-47c8-b4de-01dd2320513b", torax: "ccf00c0e-7302-455b-ace2-057e0cf58127", antibiotico: "edf6fdcb-acab-44b8-b974-ded72665ee26", identificacion: "ecfb2ddb-80ec-4526-88a7-299a4738957c" };
 // Fotos de cada personaje (las mismas personas de Anam), copiadas a nuestro almacenamiento: no se pide nada a Anam al abrir la app
-const USE_PHOTOS = false; // Piloto: personajes dibujados. Las fotos siguen guardadas por si se recuperan.
+// Fotos reales o dibujos en las tarjetas y la sesión: lo decide Docencia en el panel (ajuste face_style)
+const usePhotos = () => state.faceStyle === "photo";
 const facePhoto = (id, kind) => SB_URL + "/storage/v1/object/public/faces/" + id + "-" + (kind || "portrait") + ".webp";
 const anamPosterUrl = id => ANAM_AVATAR[id] ? facePhoto(id, "landscape") : "";
 /* Sin cara en vídeo: foto fija del personaje (Docencia puede elegir «Dibujo» para ver el dibujo con la emoción) */
 function facePhotoStatic(c) {
-  if (!USE_PHOTOS) return;
+  if (!usePhotos()) return;
   if (faceWanted() && window.RTCPeerConnection) return;
   if (state.profile && state.profile.is_admin && faceMode() === "off") return;
   const h = $("avatarHolder"), img = $("facePoster");
@@ -2410,7 +2427,7 @@ function renderSetup() {
   const shown = state.fam ? ordered.filter(c => (FAMILIES.find(f => f[0] === state.fam) || [, , []])[2].includes(c.id)) : ordered;
   $("cases").innerHTML = shown.map(c => { const f = fitFor(c); const fam = famOf(c.id); return `
     <button type="button" class="case cv ${f.cls}" data-case="${c.id}" aria-pressed="${c.id === state.caseId}"${f.ok ? "" : ` disabled aria-disabled="true" title="Este caso no aplica a tu estamento"`}>
-      <span class="cv-face" aria-hidden="true">${USE_PHOTOS && ANAM_AVATAR[c.id] ? `<img src="${facePhoto(c.id)}" alt="" loading="lazy" decoding="async">` : faceSVG(c, c.inicio)}</span>
+      <span class="cv-face" aria-hidden="true">${usePhotos() && ANAM_AVATAR[c.id] ? `<img src="${facePhoto(c.id)}" alt="" loading="lazy" decoding="async">` : faceSVG(c, c.inicio)}</span>
       <span class="cv-txt">
         <span class="cv-k">${esc(fam ? fam[1] : c.family || "")}</span>
         <span class="cv-t">${esc(c.name)}, ${c.age} · ${esc(c.title)}</span>
@@ -2419,7 +2436,7 @@ function renderSetup() {
     </button>`; }).join("");
   document.querySelectorAll("[data-case]").forEach(b => b.onclick = () => { state.caseId = b.dataset.case; facePreload(currentCase()); renderSetup(); });
   const sc = currentCase();
-  $("sheetCase").innerHTML = `<div class="cv-face">${USE_PHOTOS && ANAM_AVATAR[sc.id] ? `<img src="${facePhoto(sc.id)}" alt="">` : faceSVG(sc, sc.inicio)}</div><div style="min-width:0"><b>${esc(sc.name)}, ${sc.age}</b><span>${esc(sc.title)} · ${esc(sc.emocion)} ${sc.inicio}/10</span></div>`;
+  $("sheetCase").innerHTML = `<div class="cv-face">${usePhotos() && ANAM_AVATAR[sc.id] ? `<img src="${facePhoto(sc.id)}" alt="">` : faceSVG(sc, sc.inicio)}</div><div style="min-width:0"><b>${esc(sc.name)}, ${sc.age}</b><span>${esc(sc.title)} · ${esc(sc.emocion)} ${sc.inicio}/10</span></div>`;
   const voiceOK = !!dict;
   seg("modeSeg", [["voice", "Hablar"], ["text", "Escribir"]], state.mode, v => { if (v === "voice" && !voiceOK) return; state.mode = v; renderSetup(); });
   $("modeSeg").querySelector('[data-v="voice"]').disabled = !voiceOK;
@@ -3478,6 +3495,7 @@ async function loadSettings() {
     const m = Object.fromEntries((data || []).map(r => [r.key, r.value]));
     state.defaultProvider = m.default_provider === "openai" ? "openai" : "anthropic";
     state.defaultVoice = m.default_voice === "elevenlabs" ? "elevenlabs" : "openai";
+    state.faceStyle = m.face_style === "photo" ? "photo" : "drawing";
     state.usdEur = Number(m.usd_eur) > 0 ? Number(m.usd_eur) : 0.88;
     try { const ff = m.face_frames_v2; state.faceFrames = typeof ff === "string" ? JSON.parse(ff) : (ff && typeof ff === "object" ? ff : {}); } catch (e) { state.faceFrames = {}; }
   } catch (e) { state.defaultProvider = "anthropic"; }
@@ -3817,6 +3835,7 @@ async function loadWall(force) {
   if (error || !data || (data.small && !(data.events || []).length)) { box.classList.add("hidden"); return; }
   const team = String(data.role || "").split(" /")[0];
   $("wallTitle").textContent = `${team} · esta semana`;
+  $("wallSum").textContent = `${data.week_sessions || 0} sesiones · ${data.week_badges || 0} insignias`;
   $("wallStats").innerHTML = `<div><b>${data.week_sessions || 0}</b><span>sesiones del equipo</span></div><div><b>${data.week_badges || 0}</b><span>insignias conseguidas</span></div>`;
   const ev = data.events || [];
   $("wallList").innerHTML = ev.length ? ev.slice(0, 3).map(e => {
@@ -3828,6 +3847,7 @@ async function loadWall(force) {
   box.classList.remove("hidden");
 }
 $("wallMine").onclick = () => openHistory();
+$("wallTog").onclick = () => { const o = $("wall").classList.toggle("open"); $("wallTog").setAttribute("aria-expanded", o); };
 
 /* ---------- Mis sesiones ---------- */
 async function openHistory() {
@@ -3891,6 +3911,13 @@ async function openAdmin() {
     $("defVoiceMsg").textContent = `Guardado: los participantes oirán la voz de ${v === "elevenlabs" ? "ElevenLabs" : "OpenAI"} desde su próxima sesión (en un minuto como mucho).`;
   });
   drawVoice();
+  const drawFace = () => seg("defFaceSeg", [["drawing", "Dibujos"], ["photo", "Fotos"]], state.faceStyle || "drawing", async v => {
+    const { error } = await sb.from("app_settings").upsert({ key: "face_style", value: v, updated_at: new Date().toISOString() });
+    if (error) { $("defFaceMsg").textContent = "No se ha podido guardar: " + error.message; return; }
+    state.faceStyle = v; drawFace();
+    $("defFaceMsg").textContent = `Guardado: los participantes verán ${v === "photo" ? "fotos" : "dibujos"} la próxima vez que abran la app.`;
+  });
+  drawFace();
   $("adminUsers").innerHTML = `<span class="spinner"></span>Cargando…`;
   let users = null;
   try { ({ users } = await fnJSON("admin", { action: "list" })); } catch (e) { users = null; }

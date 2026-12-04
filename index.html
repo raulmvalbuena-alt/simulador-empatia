@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-EnkZvIvO+BWsibH+LeVntnP/V/qPVd+ceged+rwrwY0=' 'sha256-XRloq/Eizn1jLY++U0OAKTNR0tO17RMtEAt5A9nrvEA=' 'sha256-tde9WHFuSKp34xY12cimY4dwvONbmMqvRLSOxijdPMk='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-EnkZvIvO+BWsibH+LeVntnP/V/qPVd+ceged+rwrwY0=' 'sha256-XRloq/Eizn1jLY++U0OAKTNR0tO17RMtEAt5A9nrvEA=' 'sha256-2a5E3ZtziGQ3VcdUnnfu0t4YIvGfxgN+dsSbs+jz+3w='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulador de empatía · Urgencias</title>
@@ -579,6 +579,9 @@ main { padding-bottom: 24px; max-width: 1240px; }
 .ps-c { display: flex; flex-wrap: wrap; gap: 6px; }
 .ps-q { font-size: 13.5px; font-style: italic; color: var(--ink, inherit); border-left: 3px solid var(--accent-soft); padding: 2px 0 2px 10px; overflow-wrap: anywhere; }
 .dtable { width: 100%; border-collapse: collapse; font-size: 14px; }
+.pp-resend { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 4px 2px 8px; }
+.pp-resend .muted { font-size: 13px; }
+.chip.warn { background: #FBE9E3; color: #A63E26; }
 .fbbox > summary { list-style: none; }
 .fbbox > summary::-webkit-details-marker { display: none; }
 .fbbox[open] .pp-arrow { transform: rotate(90deg); }
@@ -3736,7 +3739,18 @@ function drawPeople(users, profs, costBy) {
   people.forEach(p => { p.sess = bySess.get(p.id) || []; p.last = p.sess[0]?.started_at || ""; });
   people.sort((a, b) => (b.last || "").localeCompare(a.last || "") || String(a.pseudonym || a.email || "").localeCompare(String(b.pseudonym || b.email || "")));
   if (!people.length) { $("adminUsers").innerHTML = `<span class="muted">Aún no hay participantes.</span>`; return; }
-  const status = u => u.consent_at ? `<span class="chip accent">Activo</span>` : u.last_sign_in_at ? `<span class="chip">Sin consentimiento</span>` : users ? `<span class="chip">Invitado</span>` : "";
+  // Invitaciones: caducada si pasan 24 h desde la última sin entrar; la tarea diaria la reenvía sola (máx. 2 veces)
+  const invAge = u => Date.now() - Math.max(Date.parse(u.invited_at || 0) || 0, Date.parse(u.resent_at || 0) || 0);
+  const status = u => {
+    if (u.consent_at) return `<span class="chip accent">Activo</span>`;
+    if (u.last_sign_in_at) return `<span class="chip">Sin consentimiento</span>`;
+    if (!users) return "";
+    const re = u.resends ? ` · reenviada ${u.resends} ${u.resends === 1 ? "vez" : "veces"}` : "";
+    if (invAge(u) < 864e5) return `<span class="chip">Invitado${re}</span>`;
+    if ((u.resends || 0) >= 2) return `<span class="chip warn">Sin respuesta tras 2 reenvíos</span>`;
+    return `<span class="chip warn">Invitación caducada${re}</span>`;
+  };
+  const resendBtn = p => users && p.pending && p.email && !p.is_admin ? `<div class="pp-resend"><button type="button" class="btn ghost small" data-resend="${esc(p.email)}">Reenviar invitación ahora</button><span class="muted">Si la invitación caduca, se reenvía sola una vez al día (2 veces como máximo).</span></div>` : "";
   const mins = s => s == null ? "—" : s < 60 ? s + " s" : Math.round(s / 60) + " min";
   const sessCard = s => {
     const c = costBy.get(s.id), sc = s.scores || {}, fb = s.feedback || {};
@@ -3762,8 +3776,13 @@ function drawPeople(users, profs, costBy) {
     return `<details class="pp"><summary><div class="pp-id"><div><span class="pp-arrow" aria-hidden="true">›</span><b>${esc(p.pseudonym || "Sin seudónimo")}</b>${p.is_admin ? ` <span class="chip accent">Docencia</span>` : ""}</div>${sub ? `<span class="muted">${sub}</span>` : ""}</div>
       <div class="pp-avg"><b>${a ?? "—"}</b><span>nota media</span></div>
       <div class="pp-k">${status(p)}<span class="chip">${p.sess.length} ${p.sess.length === 1 ? "sesión" : "sesiones"}</span>${p.sess.length ? `<span class="chip">Coste ${fmtEur(cost)}</span>` : ""}<span class="chip">${p.last ? "Última " + fmtDate(p.last) : p.last_sign_in_at ? "Acceso " + fmtDate(p.last_sign_in_at) : "Sin acceso"}</span></div></summary>
-      <div class="pp-list">${p.id && !p.is_admin ? editRole(p) : ""}${p.sess.length ? p.sess.map(sessCard).join("") : `<div class="muted" style="padding:6px 2px">Todavía no ha hecho ninguna sesión.</div>`}</div></details>`;
+      <div class="pp-list">${resendBtn(p)}${p.id && !p.is_admin ? editRole(p) : ""}${p.sess.length ? p.sess.map(sessCard).join("") : `<div class="muted" style="padding:6px 2px">Todavía no ha hecho ninguna sesión.</div>`}</div></details>`;
   }).join("");
+  $("adminUsers").querySelectorAll("[data-resend]").forEach(b => b.onclick = async () => {
+    b.disabled = true; const label = b.textContent; b.textContent = "Enviando…";
+    try { await fnJSON("admin", { action: "resend", email: b.dataset.resend, redirectTo: APP_URL }); b.textContent = "Invitación reenviada"; }
+    catch (e) { b.textContent = label; b.disabled = false; toastMsg("No se ha podido reenviar: " + (e.message || "error")); }
+  });
 }
 /* ---------- Consumo y rendimiento ---------- */
 const STEP_NAME = { patient: "Personaje", coach: "Pistas", eval: "Evaluación", tts: "Voz", stt: "Transcripción", default: "Personaje", quick: "Pistas", complex: "Evaluación" };
@@ -3919,7 +3938,8 @@ VIEWS_EXTRA.forEach(v => $(v).classList.add("hidden"));
   if (/type=recovery/.test(location.hash)) state.recovery = true;
   if (hashErr) history.replaceState(null, "", location.pathname);
   if (session) { history.replaceState(null, "", location.pathname); enterApp(); }
-  else showLogin(hashErr ? "El enlace ha caducado o ya se usó. Pide uno nuevo." : "");
+  else showLogin(hashErr ? "Tu enlace ha caducado o ya se usó. Escribe tu email y pulsa «Entrar con un enlace por email»: te llegará uno nuevo." : "");
+  if (hashErr) setTimeout(() => { try { $("loginEmail").focus(); } catch (e) {} }, 50);
   sb.auth.onAuthStateChange((ev, s) => {
     if (ev === "PASSWORD_RECOVERY") { state.recovery = true; if (state.profile) openPassword("reset"); }
     if (ev === "SIGNED_IN" && s && !state.profile) { history.replaceState(null, "", location.pathname); enterApp(); }

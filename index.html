@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-EnkZvIvO+BWsibH+LeVntnP/V/qPVd+ceged+rwrwY0=' 'sha256-YG2hHUQ6Gq7ouwwOWhVduSvaVV9bNyyPYoGNiw2ZP0I=' 'sha256-LKcXVn5KWs3JCR7djbWgX79jG3sRktDYuBxaCk90ar8='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-EnkZvIvO+BWsibH+LeVntnP/V/qPVd+ceged+rwrwY0=' 'sha256-q7i0TVyOu5pQ+MCzUZw/mo0UB00d+mwTlrcy6YopL3U=' 'sha256-ljl3sTPd6t6obfwjC9Y3avIT3M9JqFu6DGI6N9ME4nw='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulador de empatía · Urgencias</title>
@@ -214,6 +214,12 @@ input[type=text]:focus, select:focus, textarea:focus { border-color: var(--accen
 .mine { margin: 6px auto 0; padding: 0 22px; max-width: 600px; min-height: 1.5em; text-align: center; color: var(--muted); font-style: italic; font-size: 16px; }
 .caption { margin: 8px auto 0; padding: 0 22px; max-width: 640px; min-height: 2.9em; text-align: center; font-size: 20px; line-height: 1.45; color: var(--ink); font-family: var(--font-body); }
 .caption.mine { color: var(--muted); font-style: italic; font-size: 17px; }
+.notice { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 60; width: min(560px, calc(100% - 24px)); box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; background: var(--ink); color: #fff; border-radius: 14px; padding: 14px 16px; box-shadow: 0 10px 30px rgba(0,0,0,.25); font-size: 15px; line-height: 1.4; }
+.notice.hidden { display: none; }
+.notice #noticeText { flex: 1 1 260px; }
+.notice .btn { background: #fff; color: var(--ink); }
+.notice-x { background: none; border: 0; color: #fff; font-size: 22px; line-height: 1; cursor: pointer; padding: 4px 6px; }
+@media (max-width: 1000px) { body.in-setup .notice { bottom: calc(150px + env(safe-area-inset-bottom)); } }
 .toast { margin: 10px auto 0; max-width: 560px; background: var(--hint); border: 1px solid var(--hint-line); border-radius: 12px; padding: 10px 14px; font-size: 14.5px; display: flex; gap: 10px; align-items: flex-start; text-align: left; }
 .toast b { color: var(--ink); flex: none; }
 .toast button { margin-left: auto; background: none; border: 0; color: var(--muted); font-size: 18px; line-height: 1; padding: 0 2px; min-width: 28px; min-height: 28px; }
@@ -1054,6 +1060,7 @@ h1, h2, h3 { letter-spacing: -0.01em; }
   </section>
 
   <!-- SESIÓN -->
+  <div class="notice hidden" id="notice" role="status" aria-live="polite"><span id="noticeText"></span><button type="button" class="btn small" id="noticeGo">Ver en Mis sesiones</button><button type="button" class="notice-x" id="noticeClose" aria-label="Cerrar aviso">×</button></div>
   <section id="viewSession" class="hidden">
     <div class="session">
       <div class="stage">
@@ -2701,6 +2708,16 @@ function showHint(text) {
   toastTimer = setTimeout(() => $("toast").classList.add("hidden"), 15000);
 }
 $("toastClose").onclick = () => $("toast").classList.add("hidden");
+// Aviso visible en cualquier pantalla (el de «Pista» solo se ve dentro de una conversación). Se queda hasta cerrarlo, máx. 60 s.
+let noticeTimer = null;
+function showNotice(text, withHistory) {
+  $("noticeText").textContent = text;
+  $("noticeGo").classList.toggle("hidden", !withHistory);
+  $("notice").classList.remove("hidden");
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => $("notice").classList.add("hidden"), 60000);
+}
+$("noticeClose").onclick = () => $("notice").classList.add("hidden");
 
 /* ---------- Conversación por voz ---------- */
 const V = { phase: "idle", buf: "", partial: "", timer: null, autoOK: true, stopping: false, resume: false, restarts: 0 };
@@ -3303,7 +3320,8 @@ window.show = function (view) {
 };
 function fmtDate(s) { try { return new Date(s).toLocaleString("es-ES", { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" }); } catch (e) { return s || ""; } }
 const caseTitle = id => (CASES.find(c => c.id === id) || { title: id }).title;
-function toastMsg(text) { showHint(text); }
+function toastMsg(text) { if ($("viewSession").classList.contains("hidden")) showNotice(text, false); else showHint(text); }
+$("noticeGo").onclick = () => { $("notice").classList.add("hidden"); if (!$("viewSession").classList.contains("hidden")) return; openHistory(); };
 
 /* ---------- Acceso ---------- */
 function showLogin(msg) {
@@ -3546,7 +3564,7 @@ async function evalPending() {
       try {
         await fnJSON("llm", { step: "eval", from_db: true, session_id: s.id, provider: state.provider || state.defaultProvider || "anthropic" });
         const c = CASES.find(x => x.id === s.case_id);
-        toastMsg(`Tu conversación sin terminar${c ? " con " + c.name : ""} ya tiene informe: lo encontrarás en «Mis sesiones».`);
+        showNotice(`Tu conversación sin terminar${c ? " con " + c.name : ""} ya tiene informe. Está marcada como «No finalizada» y no cuenta para tu récord.`, true);
       } catch (e) {}
     }
     if (todo.length) loadHistoryDB();

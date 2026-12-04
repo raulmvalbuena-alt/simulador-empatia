@@ -75,6 +75,12 @@ export async function appSetting(key: string) {
   settingCache.set(key, { v: data?.value ?? null, until: Date.now() + 60_000 });
   return data?.value ?? null;
 }
+// Sesión guardada, para evaluarla desde lo que quedó en la base de datos (sesiones que no se finalizaron)
+export async function storedSession(sessionId: unknown) {
+  if (typeof sessionId !== "string" || !UUID.test(sessionId)) return null;
+  const { data } = await admin.from("sessions").select("id, user_id, case_id, level, lang, role_label, turns, total, ended_at, exited").eq("id", sessionId).maybeSingle();
+  return data;
+}
 // Caso de una sesión del propio usuario (para elegir la voz cuando la app no lo envía)
 export async function sessionCase(userId: string, sessionId: unknown) {
   if (typeof sessionId !== "string" || !sessionId) return "";
@@ -105,11 +111,11 @@ export const quotaReply = () => json({ error: "Has alcanzado el límite de uso d
 // Guarda la evaluación original de la IA y la nota calculada en el servidor, solo si la sesión es del usuario
 // y del mismo caso. La web ya no puede escribir la nota (permisos de columna).
 // deno-lint-ignore no-explicit-any
-export async function saveEval(userId: string, sessionId: unknown, text: string, scored: any, caseId: string) {
+export async function saveEval(userId: string, sessionId: unknown, text: string, scored: any, caseId: string, extra: Record<string, unknown> = {}) {
   if (!sessionId || !UUID.test(String(sessionId))) return;
   let raw: unknown;
   try { const a = text.indexOf("{"), b = text.lastIndexOf("}"); raw = JSON.parse(text.slice(a, b + 1)); } catch { raw = { text: text.slice(0, 20000) }; }
-  const row: Record<string, unknown> = { eval_raw: raw, eval_at: new Date().toISOString() };
+  const row: Record<string, unknown> = { eval_raw: raw, eval_at: new Date().toISOString(), ...extra };
   if (scored) Object.assign(row, { report: scored.report, scores: scored.scores, total: scored.total, turns: scored.turns });
   const { error } = await admin.from("sessions").update(row).eq("id", String(sessionId)).eq("user_id", userId).eq("case_id", caseId);
   if (error) console.error("eval", error.message);

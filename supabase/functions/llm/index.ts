@@ -1,5 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { CORS, gate, json, logCall, quotaReply, saveEval } from "./common.ts";
+import { CORS, gate, json, logCall, quotaReply, saveEval, storedSession } from "./common.ts";
 import { buildPrompt, roleAllows, scoreEval } from "./prompts.ts";
 
 // Llama al modelo de IA (Claude o GPT) y registra tokens y latencia.
@@ -11,10 +11,10 @@ const MAX_TOKENS: Record<string, number> = { patient: 1500, coach: 800, eval: 80
 // Evaluación: la nota se calcula aquí (con citas comprobadas) y se guarda desde el servidor.
 // La web recibe el informe ya depurado, así que muestra exactamente la misma nota que queda guardada.
 // deno-lint-ignore no-explicit-any
-async function finishEval(userId: string, sessionId: unknown, ctx: any, text: string) {
+async function finishEval(userId: string, sessionId: unknown, ctx: any, text: string, extra: Record<string, unknown> = {}) {
   let scored = null;
   try { scored = scoreEval(ctx, text); } catch (e) { console.error("scoreEval", e); }
-  await saveEval(userId, sessionId, text, scored, String(ctx?.case_id || ""));
+  await saveEval(userId, sessionId, text, scored, String(ctx?.case_id || ""), extra);
   return scored ? JSON.stringify(scored.report) : text;
 }
 Deno.serve(async (req: Request) => {
@@ -24,15 +24,30 @@ Deno.serve(async (req: Request) => {
     if (!g) return json({ error: "Usuario no autorizado" }, 403);
     const user = g.user;
     const body = await req.json();
-    const { step, ctx, session_id = null } = body;
+    const { step, session_id = null } = body;
+    let { ctx } = body;
     const provider = body.provider === "openai" ? "openai" : "anthropic";
     if (typeof step !== "string" || !Object.hasOwn(TIER, step)) return json({ error: "Petición no válida" }, 400);
+    // Evaluar una sesión que se quedó sin finalizar, con lo que quedó guardado (la pide su dueño o Docencia).
+    // La nota se guarda a nombre del dueño y marcada como «no finalizada» si no se pulsó Finalizar.
+    let owner = user.id, extra: Record<string, unknown> = {};
+    if (body.from_db === true) {
+      const s = await storedSession(session_id);
+      if (step !== "eval" || !s) return json({ error: "Sesión no encontrada" }, 404);
+      if (s.user_id !== user.id && !g.prof?.is_admin) return json({ error: "Usuario no autorizado" }, 403);
+      if (s.total != null) return json({ error: "Esta sesión ya tiene informe", code: "already" }, 409);
+      const turns = (Array.isArray(s.turns) ? s.turns : []).map((x: any) => ({ who: x?.who, text: String(x?.text ?? "") }));
+      if (turns.filter((x: any) => x.who === "pro").length < 5) return json({ error: "Conversación demasiado corta para evaluarla", code: "too_short" }, 400);
+      ctx = { case_id: s.case_id, level: s.level, lang: s.lang, role: s.role_label, turns };
+      owner = s.user_id;
+      extra = { incomplete: !(s.ended_at && !s.exited) };
+    }
     let prompt: string;
     try { prompt = buildPrompt(step, ctx); } catch (e) { return json({ error: "Petición no válida", detail: String((e as Error).message) }, 400); }
     if (prompt.length > 60000) return json({ error: "Conversación demasiado larga" }, 400);
     // Cada participante solo practica con su estamento y con los casos que le corresponden (Docencia, sin límite)
     const prof = g.prof;
-    if (!prof?.is_admin) {
+    if (!prof?.is_admin && body.from_db !== true) {
       if (!prof?.role_set_at || ctx?.role !== prof.role_label) return json({ error: "Tu estamento no coincide con el de tu perfil", code: "role_mismatch" }, 403);
       if (!roleAllows(prof.role_label, ctx.case_id)) return json({ error: "Este caso no corresponde a tu estamento", code: "case_not_allowed" }, 403);
     }
@@ -67,7 +82,7 @@ Deno.serve(async (req: Request) => {
       logCall({ ...base, model, status: r.ok ? (d?.choices?.[0]?.finish_reason === "length" ? "truncated" : "ok") : code, http_status: r.status, latency_ms: ms, input_tokens: d?.usage?.prompt_tokens ?? null, output_tokens: d?.usage?.completion_tokens ?? null });
       if (!r.ok) return json({ error: "Error del proveedor (OpenAI)", code, detail: d?.error?.message, status: r.status }, 502);
       const text = d.choices?.[0]?.message?.content ?? "";
-      if (step === "eval") return json({ text: await finishEval(user.id, session_id, ctx, text), model, ms });
+      if (step === "eval") return json({ text: await finishEval(owner, session_id, ctx, text, extra), model, ms, incomplete: extra.incomplete === true });
       return json({ text, model, ms });
     }
 
@@ -149,7 +164,7 @@ Deno.serve(async (req: Request) => {
     logCall({ ...base, model, status: r.ok ? (d?.stop_reason === "max_tokens" ? "truncated" : "ok") : code, http_status: r.status, latency_ms: ms, input_tokens: d?.usage?.input_tokens ?? null, output_tokens: d?.usage?.output_tokens ?? null });
     if (!r.ok) return json({ error: "Error del proveedor (Anthropic)", code, detail: d?.error?.message, status: r.status }, 502);
     const text = (d.content || []).filter((b: { type: string }) => b.type === "text").map((b: { text: string }) => b.text).join("");
-    if (step === "eval") return json({ text: await finishEval(user.id, session_id, ctx, text), model, ms });
+    if (step === "eval") return json({ text: await finishEval(owner, session_id, ctx, text, extra), model, ms, incomplete: extra.incomplete === true });
     return json({ text, model, ms });
   } catch (e) {
     console.error(e);

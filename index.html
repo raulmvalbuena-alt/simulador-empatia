@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-EnkZvIvO+BWsibH+LeVntnP/V/qPVd+ceged+rwrwY0=' 'sha256-XRloq/Eizn1jLY++U0OAKTNR0tO17RMtEAt5A9nrvEA=' 'sha256-m17iVduSvRNlpBZmdH51A/4c/xN+KBNdyuKEVbSfoh4='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-EnkZvIvO+BWsibH+LeVntnP/V/qPVd+ceged+rwrwY0=' 'sha256-YG2hHUQ6Gq7ouwwOWhVduSvaVV9bNyyPYoGNiw2ZP0I=' 'sha256-LKcXVn5KWs3JCR7djbWgX79jG3sRktDYuBxaCk90ar8='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulador de empatía · Urgencias</title>
@@ -2895,6 +2895,7 @@ async function send(spoken) {
   if (m.found) addMsg("sys", "He ocultado un dato que parecía identificar a una persona real. Usa solo datos ficticios.");
   if (!fromVoice) { $("input").value = ""; setCaption(text, true); }
   state.turns.push({ who: "pro", text });
+  if (window.saveTurnsSoon) saveTurnsSoon();
   const proEl = addMsg("pro", text);
   state.busy = true; $("sendBtn").disabled = true;
   if (!fromVoice) setPhase("thinking");
@@ -2925,6 +2926,7 @@ async function send(spoken) {
     typing.remove();
     const reply = String(r.respuesta || "").trim() || "…";
     state.turns.push({ who: "patient", text: reply });
+    if (window.saveTurnsSoon) saveTurnsSoon();
     const prev = state.emotion;
     const next = Number.isFinite(Number(r.intensidad)) ? Number(r.intensidad) : prev;
     setEmotion(next, r.motivo_cambio, Math.max(0, Math.min(10, Math.round(next))) - prev);
@@ -3375,6 +3377,7 @@ async function enterApp() {
   await Promise.all([loadHistoryDB(), loadSettings()]);
   renderSetup();
   show("viewSetup");
+  setTimeout(evalPending, 3000);
 }
 async function loadSettings() {
   try {
@@ -3512,8 +3515,42 @@ function window_hist() { return state.history; }
 window.loadHistory = () => state.history.map(h => ({ ...h }));
 window.saveHistory = () => {};
 async function loadHistoryDB() {
-  const { data } = await sb.from("sessions").select("id, case_id, level, total, started_at, oculta:report->oculta_descubierta").eq("user_id", state.profile.id).not("total", "is", null).order("started_at", { ascending: true }).limit(500);
+  const { data } = await sb.from("sessions").select("id, case_id, level, total, started_at, oculta:report->oculta_descubierta").eq("user_id", state.profile.id).not("total", "is", null).eq("incomplete", false).order("started_at", { ascending: true }).limit(500);
   state.history = (data || []).map(r => ({ t: r.total, c: r.case_id, l: r.level, o: r.oculta === true || r.report?.oculta_descubierta === true }));
+}
+// La conversación se guarda en cuanto avanza: si alguien cierra la app a medias, no se pierde y se puede evaluar
+let turnsTimer = null;
+window.saveTurnsSoon = function () {
+  clearTimeout(turnsTimer);
+  turnsTimer = setTimeout(() => {
+    if (!state.dbId || state.viewOnly || state.reported) return;
+    sb.from("sessions").update({ turns: state.turns.slice(), hints: state.hintsUsed }).eq("id", state.dbId).then(() => {});
+  }, 700);
+};
+// Sesiones que se quedaron sin finalizar con al menos 5 intervenciones del profesional: se evalúan solas
+// (al volver a entrar o al empezar otro caso). El informe queda marcado como «no finalizada» y cuenta aparte.
+const MIN_PRO_TURNS = 5;
+const evalTried = new Set();
+async function evalPending() {
+  if (!state.profile || evalTried.has("running")) return;
+  evalTried.add("running");
+  try {
+    const since = new Date(Date.now() - 30 * 864e5).toISOString();
+    const { data } = await sb.from("sessions").select("id, case_id, turns, started_at").eq("user_id", state.profile.id)
+      .is("total", null).is("eval_at", null).gte("started_at", since).order("started_at", { ascending: false }).limit(20);
+    const todo = (data || []).filter(s => s.id !== state.dbId && !evalTried.has(s.id)
+      && Date.now() - Date.parse(s.started_at) > 60000
+      && (s.turns || []).filter(x => x && x.who === "pro").length >= MIN_PRO_TURNS).slice(0, 3);
+    for (const s of todo) {
+      evalTried.add(s.id);
+      try {
+        await fnJSON("llm", { step: "eval", from_db: true, session_id: s.id, provider: state.provider || state.defaultProvider || "anthropic" });
+        const c = CASES.find(x => x.id === s.case_id);
+        toastMsg(`Tu conversación sin terminar${c ? " con " + c.name : ""} ya tiene informe: lo encontrarás en «Mis sesiones».`);
+      } catch (e) {}
+    }
+    if (todo.length) loadHistoryDB();
+  } catch (e) {} finally { evalTried.delete("running"); }
 }
 const _startSession = window.startSession;
 // Si se sale de una sesión sin Finalizar ni Salir (otro caso, recargar…), se guarda como abandonada con lo conversado
@@ -3525,6 +3562,7 @@ function saveAbandoned() {
 }
 window.startSession = function () {
   saveAbandoned();
+  setTimeout(evalPending, 8000);
   state.reported = false; state.paused = false; state.elDown = false;
   $("pauseBtn").setAttribute("aria-pressed", "false"); $("pauseBtn").querySelector("span").textContent = "Pausa";
   document.querySelector("#viewSession .stage")?.classList.remove("paused");
@@ -3593,14 +3631,14 @@ async function openHistory() {
   show("viewHistory");
   $("histBadges").innerHTML = badgesHTML(progress());
   $("histList").innerHTML = `<div class="card"><span class="spinner"></span>Cargando tus sesiones…</div>`;
-  const { data, error } = await sb.from("sessions").select("id, case_id, level, lang, mode, provider, started_at, duration_s, total, exited, hints").eq("user_id", state.profile.id).order("started_at", { ascending: false }).limit(100);
+  const { data, error } = await sb.from("sessions").select("id, case_id, level, lang, mode, provider, started_at, duration_s, total, exited, hints, incomplete").eq("user_id", state.profile.id).order("started_at", { ascending: false }).limit(100);
   if (error) { $("histList").innerHTML = `<div class="card">No se han podido cargar: ${esc(error.message)}</div>`; return; }
-  const done = (data || []).filter(r => r.total != null).reverse();
+  const done = (data || []).filter(r => r.total != null && !r.incomplete).reverse();
   const maxH = 100;
   $("histChart").innerHTML = done.length ? done.map((h, i) => `<div class="${i === done.length - 1 ? "last" : ""}" style="height:${Math.max(4, h.total / maxH * 100)}%" title="${esc(caseTitle(h.case_id))}: ${h.total}"><span>${h.total}</span></div>`).join("") : `<span class="muted">Aún no tienes sesiones con informe.</span>`;
   $("histList").innerHTML = (data || []).length ? `<div class="card table-card"><table class="dtable"><thead><tr><th>Fecha</th><th>Caso</th><th>Nivel</th><th>Modelo</th><th>Duración</th><th>Nota</th><th></th></tr></thead><tbody>${data.map(r => `
       <tr><td>${fmtDate(r.started_at)}</td><td>${esc(caseTitle(r.case_id))}</td><td>${r.level}</td><td>${r.provider === "openai" ? "GPT" : "Claude"}</td><td>${r.duration_s ? Math.floor(r.duration_s / 60) + ":" + String(r.duration_s % 60).padStart(2, "0") : "—"}</td>
-      <td>${r.total != null ? `<b>${r.total}</b>` : r.exited ? `<span class="chip">Sin evaluar</span>` : `<span class="chip">Incompleta</span>`}</td>
+      <td>${r.total != null ? `<b>${r.total}</b>${r.incomplete ? ` <span class="chip warn">No finalizada</span>` : ""}` : r.exited ? `<span class="chip">Sin evaluar</span>` : `<span class="chip">Incompleta</span>`}</td>
       <td>${r.total != null ? `<button class="btn ghost small" data-open="${r.id}" type="button">Ver informe</button>` : ""}</td></tr>`).join("")}</tbody></table></div>` : `<div class="card">Todavía no has hecho ninguna sesión.</div>`;
   document.querySelectorAll("[data-open]").forEach(b => b.onclick = () => openStoredReport(b.dataset.open));
 }
@@ -3613,6 +3651,7 @@ async function openStoredReport(id) {
   state.viewOnly = true;
   show("viewReport");
   try { _renderReport(r.report, r.duration_s || 0); } finally { state.viewOnly = false; }
+  if (r.incomplete) $("viewReport").insertAdjacentHTML("afterbegin", `<div class="card" style="border-left:6px solid #CC5236"><b>Sesión no finalizada.</b> La conversación se cortó antes de pulsar «Finalizar» y se evaluó con lo que llegó a decirse. Esta nota no cuenta para tu récord.</div>`);
   const ra = $("againBtn"); if (ra) ra.textContent = "Volver a practicar este caso";
 }
 
@@ -3654,7 +3693,7 @@ async function openAdmin() {
   try { ({ users } = await fnJSON("admin", { action: "list" })); } catch (e) { users = null; }
   state.adminEmails = users ? new Set(users.map(u => String(u.email || "").toLowerCase())) : null;
   const [{ data: sess }, { data: profs }] = await Promise.all([
-    sb.from("sessions").select("id, user_id, case_id, level, provider, role_label, started_at, duration_s, total, exited, hints, scores, feedback, oculta:report->oculta_descubierta").order("started_at", { ascending: false }).limit(500),
+    sb.from("sessions").select("id, user_id, case_id, level, provider, role_label, started_at, duration_s, total, exited, hints, scores, feedback, incomplete, turns, oculta:report->oculta_descubierta").order("started_at", { ascending: false }).limit(500),
     sb.from("profiles").select("id, pseudonym, role_label, is_admin, res_year, specialty, role_set_at")
   ]);
   const ps = new Map((profs || []).map(p => [p.id, p.pseudonym]));
@@ -3664,12 +3703,13 @@ async function openAdmin() {
   const adminIds = new Set((profs || []).filter(p => p.is_admin).map(p => p.id));
   const partSess = state.adminRows.filter(s => !adminIds.has(s.user_id));
   const withSess = new Set(partSess.map(s => s.user_id));
-  const withRep = new Set(partSess.filter(s => s.total != null).map(s => s.user_id));
+  const withRep = new Set(partSess.filter(s => s.total != null && !s.incomplete).map(s => s.user_id));
   const partUsers = users ? users.filter(u => !u.is_admin) : null;
   const nIn = partUsers ? partUsers.filter(u => u.last_sign_in_at).length : null;
   // Tabla por estamento: personas registradas y con sesiones; informes, nota y duración de las sesiones con informe
   const people = (profs || []).filter(p => !p.is_admin);
-  const reps = partSess.filter(s => s.total != null);
+  const reps = partSess.filter(s => s.total != null && !s.incomplete);
+  const incs = partSess.filter(s => s.total != null && s.incomplete);
   const roleOf = s => pf.get(s.user_id)?.role_label || s.role_label || "";
   const funnel = [
     [partUsers ? partUsers.length : "—", "invitados"],
@@ -3681,15 +3721,16 @@ async function openAdmin() {
     const ids = new Set(people.filter(p => p.role_label === val).map(p => p.id));
     const rep = reps.filter(s => roleOf(s) === val);
     const noRep = partSess.filter(s => s.total == null && roleOf(s) === val).length;
-    return { short, reg: ids.size, rep: rep.length, noRep,
+    const inc = incs.filter(s => roleOf(s) === val).length;
+    return { short, reg: ids.size, rep: rep.length, inc, noRep,
       avg: rep.length ? Math.round(rep.reduce((a, s) => a + s.total, 0) / rep.length) : null, min: mins(rep) };
   });
   $("adminStats").innerHTML = funnel.map(([n, t]) => `<div class="stat"><b>${n}</b><span>${t}</span></div>`).join("") + `
     <div class="card table-card" style="grid-column: 1 / -1; padding:0; overflow-x:auto">
-      <table class="dtable"><thead><tr><th>Estamento</th><th>Registrados</th><th>Sesión + informe</th><th>Sesión sin informe</th><th>Nota media</th><th>Tiempo</th></tr></thead><tbody>
-      ${roleRows.map(r => `<tr><td>${esc(r.short)}</td><td>${r.reg}</td><td>${r.rep}</td><td>${r.noRep}</td><td>${r.avg ?? "—"}</td><td>${r.min != null ? r.min + " min" : "—"}</td></tr>`).join("")}
+      <table class="dtable"><thead><tr><th>Estamento</th><th>Registrados</th><th>Sesión + informe</th><th>No finalizada (evaluada)</th><th>Sesión sin informe</th><th>Nota media</th><th>Tiempo</th></tr></thead><tbody>
+      ${roleRows.map(r => `<tr><td>${esc(r.short)}</td><td>${r.reg}</td><td>${r.rep}</td><td>${r.inc}</td><td>${r.noRep}</td><td>${r.avg ?? "—"}</td><td>${r.min != null ? r.min + " min" : "—"}</td></tr>`).join("")}
       </tbody></table>
-      <p class="muted" style="margin:8px 12px 10px; font-size:13px">Sin contar administradores. Registrados: han entrado y elegido estamento. «Sesión sin informe»: abierta o abandonada antes del informe. «Nota media» y «Tiempo» (duración media), de las sesiones con informe.</p>
+      <p class="muted" style="margin:8px 12px 10px; font-size:13px">Sin contar administradores. Registrados: han entrado y elegido estamento. «No finalizada (evaluada)»: se cortó antes de «Finalizar» con al menos 5 intervenciones y se evaluó sola; no entra en la nota media. «Sesión sin informe»: abierta o abandonada sin informe (con menos de 5 intervenciones no se evalúa). «Nota media» y «Tiempo» (duración media), de las sesiones con informe.</p>
     </div>`;
   // Valoraciones de los participantes: nota de la sesión, realismo y utilidad (1–5) y comentario
   const rated = partSess.filter(s => s.feedback && (s.feedback.real != null || s.feedback.util != null || s.feedback.comment));
@@ -3753,7 +3794,11 @@ function drawPeople(users, profs, costBy) {
   const mins = s => s == null ? "—" : s < 60 ? s + " s" : Math.round(s / 60) + " min";
   const sessCard = s => {
     const c = costBy.get(s.id), sc = s.scores || {}, fb = s.feedback || {};
+    const proN = (s.turns || []).filter(x => x && x.who === "pro").length;
     const chips = [
+      s.incomplete ? `<span class="chip warn">No finalizada</span>` : "",
+      s.total == null && proN >= MIN_PRO_TURNS ? `<button type="button" class="btn ghost small" data-evalnow="${s.id}">Evaluar ahora</button>` : "",
+      s.total == null && proN < MIN_PRO_TURNS ? `<span class="chip">${proN} ${proN === 1 ? "intervención" : "intervenciones"}: demasiado corta para evaluar</span>` : "",
       sc.b != null ? `<span class="chip">Estructura ${sc.b}</span>` : "",
       sc.n != null ? `<span class="chip">NURSE ${sc.n}</span>` : "",
       sc.g != null ? `<span class="chip">Global ${sc.g}</span>` : "",
@@ -3765,11 +3810,11 @@ function drawPeople(users, profs, costBy) {
       fb.real != null ? `<span class="chip accent">Realismo ${fb.real}/5</span>` : ""
     ].join("");
     return `<div class="ps"><div class="ps-h"><div class="ps-t"><b>${esc(caseTitle(s.case_id))}</b><span>${fmtDate(s.started_at)} · Nivel ${s.level} · ${s.provider === "openai" ? "GPT" : "Claude"} · ${mins(s.duration_s)}${s.role_label ? " · " + esc(s.role_label) : ""}</span></div>
-      ${s.total != null ? `<div class="ps-n">${s.total}</div>` : `<div class="ps-n na">${s.exited ? "Sin evaluar" : "En curso"}</div>`}</div>
+      ${s.total != null ? `<div class="ps-n">${s.total}</div>` : `<div class="ps-n na">${s.exited ? "Sin evaluar" : "Sin finalizar"}</div>`}</div>
       <div class="ps-c">${chips}</div>${fb.comment ? `<div class="ps-q">«${esc(fb.comment)}»</div>` : ""}</div>`;
   };
   $("adminUsers").innerHTML = people.map(p => {
-    const d = p.sess.filter(s => s.total != null), a = d.length ? Math.round(d.reduce((x, s) => x + s.total, 0) / d.length) : null;
+    const d = p.sess.filter(s => s.total != null && !s.incomplete), a = d.length ? Math.round(d.reduce((x, s) => x + s.total, 0) / d.length) : null;
     const cost = p.sess.reduce((x, s) => x + (costBy.get(s.id) || 0), 0);
     const sub = [p.email, p.role_label, roleDetail(p)].filter(Boolean).map(esc).join(" · ");
     return `<details class="pp"><summary><div class="pp-id"><div><span class="pp-arrow" aria-hidden="true">›</span><b>${esc(p.pseudonym || "Sin seudónimo")}</b>${p.is_admin ? ` <span class="chip accent">Docencia</span>` : ""}</div>${sub ? `<span class="muted">${sub}</span>` : ""}</div>
@@ -3777,6 +3822,11 @@ function drawPeople(users, profs, costBy) {
       <div class="pp-k">${status(p)}<span class="chip">${p.sess.length} ${p.sess.length === 1 ? "sesión" : "sesiones"}</span>${p.sess.length ? `<span class="chip">Coste ${fmtEur(cost)}</span>` : ""}<span class="chip">${p.last ? "Última " + fmtDate(p.last) : p.last_sign_in_at ? "Acceso " + fmtDate(p.last_sign_in_at) : "Sin acceso"}</span></div></summary>
       <div class="pp-list">${resendBtn(p)}${p.id && !p.is_admin ? editRole(p) : ""}${p.sess.length ? p.sess.map(sessCard).join("") : `<div class="muted" style="padding:6px 2px">Todavía no ha hecho ninguna sesión.</div>`}</div></details>`;
   }).join("");
+  $("adminUsers").querySelectorAll("[data-evalnow]").forEach(b => b.onclick = async () => {
+    b.disabled = true; const label = b.textContent; b.textContent = "Evaluando… (unos 20 s)";
+    try { await fnJSON("llm", { step: "eval", from_db: true, session_id: b.dataset.evalnow, provider: state.defaultProvider || state.provider || "anthropic" }); b.textContent = "Evaluada"; setTimeout(openAdmin, 800); }
+    catch (e) { b.textContent = label; b.disabled = false; toastMsg("No se ha podido evaluar: " + (e.message || "error")); }
+  });
   $("adminUsers").querySelectorAll("[data-resend]").forEach(b => b.onclick = async () => {
     b.disabled = true; const label = b.textContent; b.textContent = "Enviando…";
     try { await fnJSON("admin", { action: "resend", email: b.dataset.resend, redirectTo: APP_URL }); b.textContent = "Invitación reenviada"; }

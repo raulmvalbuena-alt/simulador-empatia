@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-+TsnQHqoWT60Yhl1aW0eWiFv4DDDt9fRaWy33m1NqT8=' 'sha256-8XRTP0C9B2FKIp23u4XcSfRmX4eyKaLekiCL5Iru/TA=' 'sha256-MRtofmUKMl0LL8xzSY0L1PkH4ZOj6Rek2LwucN3B49A='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-+TsnQHqoWT60Yhl1aW0eWiFv4DDDt9fRaWy33m1NqT8=' 'sha256-8XRTP0C9B2FKIp23u4XcSfRmX4eyKaLekiCL5Iru/TA=' 'sha256-tde9WHFuSKp34xY12cimY4dwvONbmMqvRLSOxijdPMk='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulador de empatía · Urgencias</title>
@@ -579,6 +579,10 @@ main { padding-bottom: 24px; max-width: 1240px; }
 .ps-c { display: flex; flex-wrap: wrap; gap: 6px; }
 .ps-q { font-size: 13.5px; font-style: italic; color: var(--ink, inherit); border-left: 3px solid var(--accent-soft); padding: 2px 0 2px 10px; overflow-wrap: anywhere; }
 .dtable { width: 100%; border-collapse: collapse; font-size: 14px; }
+.fbbox > summary { list-style: none; }
+.fbbox > summary::-webkit-details-marker { display: none; }
+.fbbox[open] .pp-arrow { transform: rotate(90deg); }
+.fbbox .pp-arrow { display: inline-block; transition: transform .15s; }
 .fbt td.fbc { min-width: 260px; white-space: normal; }
 .dtable tr.tot td { font-weight: 700; border-top: 2px solid var(--line); }
 .dtable th, .dtable td { text-align: left; padding: 10px; border-bottom: 1px solid var(--line); vertical-align: middle; white-space: nowrap; }
@@ -897,7 +901,7 @@ h1, h2, h3 { letter-spacing: -0.01em; }
   <section id="viewAdmin" class="page hidden">
     <div class="page-h"><h1>Panel de Docencia</h1><button class="btn ghost" id="exportCsv" type="button">Exportar sesiones (CSV)</button></div>
     <div class="stats" id="adminStats"></div>
-    <div class="card" id="adminFb" style="display:grid; gap:12px; padding:0"></div>
+    <details class="card fbbox" id="adminFb" style="padding:0"></details>
     <div class="card" style="display:grid; gap:10px">
       <h2 style="font-size:17px">Modelo de IA para los participantes</h2>
       <div class="seg" id="defProvSeg" role="group" aria-label="Modelo de IA para los participantes" style="max-width:360px"></div>
@@ -3687,10 +3691,10 @@ async function openAdmin() {
   const avgOf = k => { const v = rated.map(s => s.feedback[k]).filter(x => typeof x === "number"); return v.length ? (v.reduce((a, x) => a + x, 0) / v.length).toLocaleString("es-ES", { maximumFractionDigits: 1 }) : "—"; };
   const nCom = rated.filter(s => (s.feedback.comment || "").trim()).length;
   const shortRole = r => (ROLE_SHORT.find(x => x[0] === r) || [, r || "—"])[1];
-  $("adminFb").innerHTML = `<div style="padding:16px 16px 0; display:grid; gap:6px">
-      <h2 style="font-size:17px">Valoraciones de los participantes</h2>
+  $("adminFb").innerHTML = `<summary style="padding:16px; display:grid; gap:6px; cursor:pointer">
+      <h2 style="font-size:17px"><span class="pp-arrow" aria-hidden="true">›</span> Valoraciones de los participantes</h2>
       <p class="muted" style="margin:0">${rated.length ? `${rated.length} ${rated.length === 1 ? "sesión valorada" : "sesiones valoradas"} · Realismo <b>${avgOf("real")}</b>/5 · Utilidad <b>${avgOf("util")}</b>/5 · ${nCom} ${nCom === 1 ? "comentario" : "comentarios"}` : "Todavía nadie ha valorado una sesión."}</p>
-    </div>${rated.length ? `<div style="overflow-x:auto"><table class="dtable fbt"><thead><tr><th>Fecha</th><th>Participante</th><th>Estamento</th><th>Caso</th><th>Nota</th><th>Realismo</th><th>Utilidad</th><th>Comentario</th></tr></thead><tbody>
+    </summary>${rated.length ? `<div style="overflow-x:auto"><table class="dtable fbt"><thead><tr><th>Fecha</th><th>Participante</th><th>Estamento</th><th>Caso</th><th>Nota</th><th>Realismo</th><th>Utilidad</th><th>Comentario</th></tr></thead><tbody>
       ${rated.map(s => `<tr><td>${fmtDate(s.started_at)}</td><td>${esc(s.pseudonym)}</td><td>${esc(shortRole(roleOf(s)))}</td><td>${esc(caseTitle(s.case_id))}</td><td><b>${s.total ?? "—"}</b></td><td>${s.feedback.real ?? "—"}</td><td>${s.feedback.util ?? "—"}</td><td class="fbc">${s.feedback.comment ? "«" + esc(s.feedback.comment) + "»" : `<span class="muted">—</span>`}</td></tr>`).join("")}
       </tbody></table></div>` : ""}<div></div>`;
   // Coste por sesión (todas las llamadas de esas sesiones)

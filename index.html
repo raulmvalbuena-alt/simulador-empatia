@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-+TsnQHqoWT60Yhl1aW0eWiFv4DDDt9fRaWy33m1NqT8=' 'sha256-8XRTP0C9B2FKIp23u4XcSfRmX4eyKaLekiCL5Iru/TA=' 'sha256-0mscF2SPV7krYWIPmhwsvpoPz5vupDafTl9DxqfllVk='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-+TsnQHqoWT60Yhl1aW0eWiFv4DDDt9fRaWy33m1NqT8=' 'sha256-8XRTP0C9B2FKIp23u4XcSfRmX4eyKaLekiCL5Iru/TA=' 'sha256-XOyQw/QQzLs07TvwBFta+wCAmCDgTNOSWWQig+SYmeA='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulador de empatía · Urgencias</title>
@@ -3669,15 +3669,16 @@ async function openAdmin() {
   const roleRows = ROLE_SHORT.map(([val, short]) => {
     const ids = new Set(people.filter(p => p.role_label === val).map(p => p.id));
     const rep = reps.filter(s => roleOf(s) === val);
-    return { short, reg: ids.size, sess: [...withSess].filter(id => ids.has(id)).length, rep: rep.length,
+    const noRep = partSess.filter(s => s.total == null && roleOf(s) === val).length;
+    return { short, reg: ids.size, rep: rep.length, noRep,
       avg: rep.length ? Math.round(rep.reduce((a, s) => a + s.total, 0) / rep.length) : null, min: mins(rep) };
   });
   $("adminStats").innerHTML = funnel.map(([n, t]) => `<div class="stat"><b>${n}</b><span>${t}</span></div>`).join("") + `
     <div class="card table-card" style="grid-column: 1 / -1; padding:0; overflow-x:auto">
-      <table class="dtable"><thead><tr><th>Estamento</th><th>Registrados</th><th>Con sesiones</th><th>Informes</th><th>Nota media</th><th>Duración media</th></tr></thead><tbody>
-      ${roleRows.map(r => `<tr><td>${esc(r.short)}</td><td>${r.reg}</td><td>${r.sess}</td><td>${r.rep}</td><td>${r.avg ?? "—"}</td><td>${r.min != null ? r.min + " min" : "—"}</td></tr>`).join("")}
+      <table class="dtable"><thead><tr><th>Estamento</th><th>Registrados</th><th>Sesión + informe</th><th>Sesión sin informe</th><th>Nota media</th><th>Tiempo</th></tr></thead><tbody>
+      ${roleRows.map(r => `<tr><td>${esc(r.short)}</td><td>${r.reg}</td><td>${r.rep}</td><td>${r.noRep}</td><td>${r.avg ?? "—"}</td><td>${r.min != null ? r.min + " min" : "—"}</td></tr>`).join("")}
       </tbody></table>
-      <p class="muted" style="margin:8px 12px 10px; font-size:13px">Sin contar administradores. Registrados: han entrado y elegido estamento. «Con sesiones» son personas; «Informes», «Nota media» y «Duración media», sesiones con informe. No finalizadas: abiertas o abandonadas sin informe.</p>
+      <p class="muted" style="margin:8px 12px 10px; font-size:13px">Sin contar administradores. Registrados: han entrado y elegido estamento. «Sesión sin informe»: abierta o abandonada antes del informe. «Nota media» y «Tiempo» (duración media), de las sesiones con informe.</p>
     </div>`;
   // Coste por sesión (todas las llamadas de esas sesiones)
   const costBy = new Map();

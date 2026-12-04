@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-EnkZvIvO+BWsibH+LeVntnP/V/qPVd+ceged+rwrwY0=' 'sha256-aXIIpwcofkJBUyBeWgcs2Q+w98x2nBxcopwnrEqal+w=' 'sha256-0vFsXstCtp4ntWUwHTmzPWoWsYYnn17r3HQQe5cgRsQ='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-EnkZvIvO+BWsibH+LeVntnP/V/qPVd+ceged+rwrwY0=' 'sha256-kWpheY6PMajz4au1RomYqopyudBllmO15OxX/zdaxg8=' 'sha256-9kXkT61cKs2wgOLV/D85ZQDj/XAtZCj/sHLhchAVohE='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulador de empatía · Urgencias</title>
@@ -2775,7 +2775,7 @@ function setPhase(p, sub) {
     listening: ["Te escucho…", state.autoSend ? "Cuando termines, haz una pausa de 3 segundos o pulsa el micrófono." : "Habla con calma. Cuando termines, pulsa el micrófono o la barra espaciadora."],
     thinking: [`${n} está pensando…`, ""],
     ready: ["Tu turno", "Pulsa el micrófono (o la barra espaciadora) y responde."],
-    ended: ["Conversación terminada", "Pulsa Finalizar para ver el informe."],
+    ended: ["Conversación terminada", "Preparando tu informe…"],
     paused: ["En pausa", "El personaje no te escucha ni cuenta el tiempo. Pulsa Continuar cuando quieras seguir."]
   };
   const [a, b] = texts[p] || ["", ""];
@@ -3007,9 +3007,10 @@ async function send(spoken) {
       $("hintCount").textContent = `${state.hintsUsed} ${state.hintsUsed === 1 ? "pista" : "pistas"}`;
     }
     if (state.ended) {
-      addMsg("sys", state.emotion >= 10 ? "La conversación se ha roto: el personaje pide hablar con otro profesional." : "El personaje ha cerrado la conversación.");
+      addMsg("sys", (state.emotion >= 10 ? "La conversación se ha roto: el personaje pide hablar con otro profesional." : "El personaje ha cerrado la conversación.") + " Preparando tu informe…");
       $("endBtn").className = "btn";
       $("endBtn").textContent = "Ver informe";
+      state.charClosed = true; autoFinishSoon();
     }
   } catch (e) {
     clearTimeout(slow);
@@ -3071,6 +3072,8 @@ $("cExit").onclick = exitSession;
 $("confirm").addEventListener("keydown", e => { if (e.key === "Escape") $("confirm").classList.add("hidden"); });
 
 async function finish() {
+  if (state.finishing === state.sid) return; // evita generar dos informes de la misma conversación
+  state.finishing = state.sid;
   clearInterval(state.timer);
   clearTimeout(V.timer);
   V.phase = "idle";
@@ -3248,7 +3251,21 @@ const goHome = () => { if (!$("viewSession").classList.contains("hidden")) askFi
 $("brand").onclick = goHome;
 $("brand").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); goHome(); } });
 $("sendBtn").onclick = () => send();
-$("endBtn").onclick = askFinish;
+// Cuando el personaje cierra la conversación, la sesión está terminada: el informe se genera solo
+const canReport = () => state.turns.filter(t => t.who === "pro").length >= 2;
+function autoFinishSoon() {
+  const sid = state.sid, t0 = Date.now();
+  const tick = () => {
+    if (sid !== state.sid || !state.charClosed || state.reported || $("viewSession").classList.contains("hidden")) return;
+    const speaking = V.phase === "speaking" || (state.mode !== "voice" && Date.now() - t0 < 3500);
+    if (speaking && Date.now() - t0 < 45000) { setTimeout(tick, 400); return; }
+    if (!canReport()) return;
+    $("confirm").classList.add("hidden");
+    setTimeout(() => { if (sid === state.sid && !state.reported && !$("viewSession").classList.contains("hidden")) finish(); }, 1200);
+  };
+  setTimeout(tick, 600);
+}
+$("endBtn").onclick = () => { if (state.charClosed && canReport() && !state.reported) { $("confirm").classList.add("hidden"); finish(); } else askFinish(); };
 $("input").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
 $("pauseBtn").onclick = () => setPaused(!state.paused);
 $("discardBtn").onclick = () => discardVoice();
@@ -3626,7 +3643,7 @@ function saveAbandoned() {
 window.startSession = function () {
   saveAbandoned();
   setTimeout(evalPending, 8000);
-  state.reported = false; state.paused = false; state.elDown = false;
+  state.reported = false; state.paused = false; state.elDown = false; state.charClosed = false;
   $("pauseBtn").setAttribute("aria-pressed", "false"); $("pauseBtn").querySelector("span").textContent = "Pausa";
   document.querySelector("#viewSession .stage")?.classList.remove("paused");
   closeSheet();
@@ -3657,6 +3674,8 @@ $("frameBtn").onclick = () => $("frameCtl").classList.toggle("hidden");
 $("bigMic").addEventListener("click", () => { if (window.unlockAudio) unlockAudio(); }, true);
 const _exitSession = window.exitSession;
 window.exitSession = function () {
+  // Si el personaje ya había cerrado la conversación, salir equivale a terminarla: se genera el informe
+  if (state.charClosed && !state.reported && canReport() && !$("viewSession").classList.contains("hidden")) { $("confirm").classList.add("hidden"); finish(); return; }
   faceDisconnect();
   const id = state.reported ? null : state.dbId, secs = Math.floor((Date.now() - state.start) / 1000), turns = state.turns.slice();
   state.reported = true; state.paused = false;

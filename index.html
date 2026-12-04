@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-EnkZvIvO+BWsibH+LeVntnP/V/qPVd+ceged+rwrwY0=' 'sha256-q7i0TVyOu5pQ+MCzUZw/mo0UB00d+mwTlrcy6YopL3U=' 'sha256-It86kBWvYHKTO+PyYKWLerQs54g9zqNGN/wqV2mEovY='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-EnkZvIvO+BWsibH+LeVntnP/V/qPVd+ceged+rwrwY0=' 'sha256-A4TzTuJQqiJumuUdMmwuqAH4D+Y/9jR9+fFMX/rVe0w=' 'sha256-cA7o5uOh+YboOGbvH6yC8DARawNigoCxO5h3OCWCK8I='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulador de empatía · Urgencias</title>
@@ -110,6 +110,20 @@ main { max-width: 1180px; margin: 0 auto; padding: 8px 16px 120px; }
 .chip.found { background: var(--accent); color: var(--surface); }
 .chip.locked { background: transparent; border: 1.5px dashed var(--line); color: var(--muted); padding: 2px 9px; }
 .badges { display: flex; gap: 8px; flex-wrap: wrap; }
+.wall { border: 1px solid var(--line); background: var(--surface); border-radius: 14px; padding: 14px 16px; margin: 4px 0 14px; }
+.wall.hidden { display: none; }
+.wall-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.linkish { background: none; border: 0; padding: 0; font: inherit; font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--accent); cursor: pointer; }
+.wall-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0 4px; }
+.wall-stats div { background: var(--sunk); border-radius: 10px; padding: 8px 12px; display: grid; }
+.wall-stats b { font-size: 22px; line-height: 1.15; color: var(--ink); }
+.wall-stats span { font-size: 12.5px; color: var(--muted); }
+.wall-list { list-style: none; margin: 6px 0 0; padding: 0; }
+.wall-list li { display: flex; gap: 12px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.35; }
+.wall-list li:first-child { border-top: 0; }
+.wall-list li div { display: grid; gap: 2px; }
+.wall-list small { font-size: 12px; color: var(--muted); }
+.wall-empty { font-size: 13.5px; color: var(--muted); padding: 8px 0 2px; }
 .ins-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
 .ins-sub { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 14px 0 2px; }
 .ins-list { list-style: none; margin: 0; padding: 0; }
@@ -990,6 +1004,11 @@ h1, h2, h3 { letter-spacing: -0.01em; }
         <h1 class="hero">¿A quién vas a atender hoy?</h1>
         <p class="lede">Elige a quién atiendes y entra al box: sesiones de 8 a 12 minutos con informe al final.</p>
       </div>
+      <section class="wall hidden" id="wall" aria-labelledby="wallTitle">
+        <div class="wall-h"><span id="wallTitle"></span><button type="button" class="linkish" id="wallMine">Mis insignias</button></div>
+        <div class="wall-stats" id="wallStats"></div>
+        <ul class="wall-list" id="wallList"></ul>
+      </section>
 
       <details class="who-box" id="whoBox">
         <summary><span class="who-sum" id="whoSum">—</span><span class="who-edit">Cambiar</span></summary>
@@ -2131,6 +2150,7 @@ function frameworkFor() {
 function show(view) {
   ["viewSetup", "viewSession", "viewReport"].forEach(v => $(v).classList.toggle("hidden", v !== view));
   document.body.classList.toggle("in-session", view === "viewSession"); document.body.classList.toggle("in-setup", view === "viewSetup");
+  if (view === "viewSetup" && window.loadWall) loadWall();
 
   window.scrollTo(0, 0);
 }
@@ -3709,6 +3729,34 @@ async function loadInsignias() {
   box.innerHTML = (got.length ? `<div class="ins-sub">Conseguidas</div><ul class="ins-list">${got.map(b => insRow(b, data[b.k] || 0)).join("")}</ul>` : "")
     + (rest.length ? `<div class="ins-sub">${got.length ? "En progreso" : "Por conseguir"}</div><ul class="ins-list">${rest.map(b => insRow(b, data[b.k] || 0)).join("")}</ul>` : "");
 }
+
+/* ---------- Muro anónimo del estamento ---------- */
+let wallAt = 0;
+function agoTxt(ts) {
+  const m = Math.max(0, Math.round((Date.now() - new Date(ts)) / 60000));
+  if (m < 60) return m <= 1 ? "ahora mismo" : `hace ${m} min`;
+  const h = Math.round(m / 60); if (h < 24) return `hace ${h} h`;
+  const d = Math.round(h / 24); return d === 1 ? "ayer" : `hace ${d} días`;
+}
+async function loadWall(force) {
+  if (!state.profile || (!force && Date.now() - wallAt < 60000)) return;
+  wallAt = Date.now();
+  const { data, error } = await sb.rpc("team_wall");
+  const box = $("wall");
+  if (error || !data || (data.small && !(data.events || []).length)) { box.classList.add("hidden"); return; }
+  const team = String(data.role || "").split(" /")[0];
+  $("wallTitle").textContent = `${team} · esta semana`;
+  $("wallStats").innerHTML = `<div><b>${data.week_sessions || 0}</b><span>sesiones del equipo</span></div><div><b>${data.week_badges || 0}</b><span>insignias conseguidas</span></div>`;
+  const ev = data.events || [];
+  $("wallList").innerHTML = ev.length ? ev.slice(0, 3).map(e => {
+    const b = INSIGNIAS.find(x => x.k === e.k); if (!b || !INS_TIERS[e.tier]) return "";
+    const lvl = INS_TIERS[e.tier][1].toLowerCase();
+    const who = e.me ? `<b>Tú</b> has conseguido` : `Alguien de ${esc(team)} ha conseguido`;
+    return `<li>${medalSVG(e.k, 36, e.tier)}<div><span>${who} <b>${esc(b.name)}</b> · ${lvl}</span><small>${agoTxt(e.t)}</small></div></li>`;
+  }).join("") : `<li class="wall-empty">Aún no hay insignias nuevas estos días. La próxima puede ser tuya.</li>`;
+  box.classList.remove("hidden");
+}
+$("wallMine").onclick = () => openHistory();
 
 /* ---------- Mis sesiones ---------- */
 async function openHistory() {

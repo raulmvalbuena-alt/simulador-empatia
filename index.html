@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-Ws8EY9PxtG0ygQhQT8VYAh4FUfP8j8Yr+UA1aKvlf5Y=' 'sha256-8XRTP0C9B2FKIp23u4XcSfRmX4eyKaLekiCL5Iru/TA=' 'sha256-tde9WHFuSKp34xY12cimY4dwvONbmMqvRLSOxijdPMk='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-EnkZvIvO+BWsibH+LeVntnP/V/qPVd+ceged+rwrwY0=' 'sha256-XRloq/Eizn1jLY++U0OAKTNR0tO17RMtEAt5A9nrvEA=' 'sha256-tde9WHFuSKp34xY12cimY4dwvONbmMqvRLSOxijdPMk='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulador de empatía · Urgencias</title>
@@ -1673,7 +1673,7 @@ function faceSink() {
 
 /* Dictado: graba con el micrófono y transcribe en el servidor al terminar */
 function makeDictation() {
-  let rec = null, stream = null, chunks = [], tick = null, pending = null, recStart = 0;
+  let rec = null, stream = null, chunks = [], tick = null, pending = null, recStart = 0, sttFailed = false;
   // Detector de voz: mide el volumen mientras se graba. Si apenas hay voz (un toque sin querer, silencio, ruido),
   // la grabación no se envía: el transcriptor tiende a inventarse frases con audios vacíos.
   let meter = null;
@@ -1699,6 +1699,7 @@ function makeDictation() {
   const pickMime = () => ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || "";
   return {
     onState(f) { cb.s = f; }, onPartial(f) { cb.p = f; }, onFinal(f) { cb.f = f; },
+    get failed() { return sttFailed; },
     async start() {
       if (rec && rec.state === "recording") return;
       if (pending) await pending;
@@ -1722,6 +1723,7 @@ function makeDictation() {
       if (!rec || rec.state !== "recording") return Promise.resolve();
       metricTurnStart("voice");
       const recSecs = Math.round((Date.now() - recStart) / 100) / 10;
+      sttFailed = false;
       pending = (async () => {
         clearInterval(tick);
         const r = rec;
@@ -1746,7 +1748,7 @@ function makeDictation() {
             const st0 = performance.now();
             text = ((await fnJSON("stt", fd)).text || "").trim();
             if (M.turn) M.turn.stt_ms = Math.round(performance.now() - st0);
-          } catch (e) { text = ""; }
+          } catch (e) { text = ""; sttFailed = true; }
         }
         cb.f({ text });
         cb.s({ state: "idle", reason: "stopped" });
@@ -2778,7 +2780,7 @@ function commitVoice() {
   clearTimeout(V.timer); hideSbar();
   const text = (V.buf + V.partial).trim();
   V.buf = ""; V.partial = "";
-  if (!text) { setPhase("ready", "No te he oído. Pulsa el micrófono y vuelve a intentarlo."); return; }
+  if (!text) { setPhase("ready", dict && dict.failed ? "No he podido procesar el audio. Pulsa el micrófono y repítelo, o usa «Escribir»." : "No te he oído. Pulsa el micrófono y vuelve a intentarlo."); return; }
   setCaption(text, true);
   setPhase("thinking");
   send(text);

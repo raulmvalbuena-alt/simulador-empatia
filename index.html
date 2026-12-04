@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-+TsnQHqoWT60Yhl1aW0eWiFv4DDDt9fRaWy33m1NqT8=' 'sha256-8XRTP0C9B2FKIp23u4XcSfRmX4eyKaLekiCL5Iru/TA=' 'sha256-tde9WHFuSKp34xY12cimY4dwvONbmMqvRLSOxijdPMk='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-Ws8EY9PxtG0ygQhQT8VYAh4FUfP8j8Yr+UA1aKvlf5Y=' 'sha256-8XRTP0C9B2FKIp23u4XcSfRmX4eyKaLekiCL5Iru/TA=' 'sha256-tde9WHFuSKp34xY12cimY4dwvONbmMqvRLSOxijdPMk='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulador de empatía · Urgencias</title>
@@ -1257,7 +1257,7 @@ function ttsBody(text, voiceOpt, format) {
   const el = (state.profile && state.profile.is_admin ? voiceProv() === "elevenlabs" : state.defaultVoice === "elevenlabs") && !state.elDown;
   const voice = OPENAI_VOICES.includes(voiceOpt) ? voiceOpt : (c.gender === "f" ? "coral" : "ash");
   const instructions = `Eres ${c.name}${c.age ? ", de " + c.age + " años" : ""}. Habla en ${LANG_NAME[state.lang] || "castellano de España"}, con naturalidad, como una persona real en un servicio de Urgencias, no como un locutor. Emoción: ${c.emocion || "neutra"}, intensidad ${state.emotion ?? 5} de 10. Que se note la emoción en el tono, el ritmo y las pausas, sin exagerar.`;
-  return { text, voice, instructions, session_id: state.dbId || null, ...(format ? { format } : {}), ...(el ? { provider: "elevenlabs", case_id: c.id, emotion: state.emotion ?? 5 } : {}) };
+  return { text, voice, instructions, session_id: state.dbId || null, ...(format ? { format } : {}), ...(el ? { provider: "elevenlabs", case_id: c.id, emotion: state.emotion ?? 5 } : { provider: "openai" }) };
 }
 function makeTTS() {
   let audio = null, stateCb = () => {}, rejectCurrent = null, live = null;

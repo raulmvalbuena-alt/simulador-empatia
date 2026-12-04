@@ -75,6 +75,12 @@ export async function appSetting(key: string) {
   settingCache.set(key, { v: data?.value ?? null, until: Date.now() + 60_000 });
   return data?.value ?? null;
 }
+// Caso de una sesión del propio usuario (para elegir la voz cuando la app no lo envía)
+export async function sessionCase(userId: string, sessionId: unknown) {
+  if (typeof sessionId !== "string" || !sessionId) return "";
+  const { data } = await admin.from("sessions").select("case_id").eq("id", sessionId).eq("user_id", userId).maybeSingle();
+  return String(data?.case_id || "");
+}
 // Registra una llamada al proveedor (sin contenido). No bloquea la respuesta.
 export function logCall(row: Record<string, unknown>) {
   if (row.session_id && !UUID.test(String(row.session_id))) row.session_id = null;

@@ -1,5 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { CORS, appSetting, gate, json, logCall, quotaReply } from "../llm/common.ts";
+import { CORS, appSetting, gate, json, logCall, quotaReply, sessionCase } from "../llm/common.ts";
 
 // Convierte la frase del personaje en voz y registra caracteres, duración estimada y latencia.
 // Por defecto OpenAI. ElevenLabs para Docencia, o para todos si Docencia lo activa en su panel (default_voice), con una voz de España por personaje y la emoción
@@ -40,12 +40,19 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   try {
     const body = await req.json();
-    const { text, voice = "ash", instructions = "", session_id = null, format = "mp3", provider = "openai", case_id = "", emotion = 5 } = body || {};
-    const wantEL = provider === "elevenlabs" && Object.hasOwn(EL_VOICES, String(case_id));
+    const { text, voice = "ash", instructions = "", session_id = null, format = "mp3", provider, emotion = 5 } = body || {};
+    let { case_id = "" } = body || {};
+    let wantEL = provider === "elevenlabs" && Object.hasOwn(EL_VOICES, String(case_id));
     const g = await gate(req, "tts", wantEL);
     if (!g) return json({ error: "Usuario no autorizado" }, 403);
     if (g.over) return quotaReply();
     const user = g.user;
+    // Versiones antiguas de la app no dicen qué voz quieren: si Docencia ha puesto ElevenLabs para todos,
+    // se usa igualmente, con el caso de su sesión. (La app actual envía provider "openai" cuando no la quiere.)
+    if (provider === undefined && (await appSetting("default_voice")) === "elevenlabs") {
+      const cid = case_id || await sessionCase(user.id, session_id);
+      if (Object.hasOwn(EL_VOICES, cid)) { case_id = cid; wantEL = true; }
+    }
     // pcm: audio sin comprimir (24 kHz) que la web reproduce mientras llega (empieza a sonar antes)
     const pcm = format === "pcm";
     if (typeof text !== "string" || !text.trim()) return json({ error: "Texto vacío" }, 400);

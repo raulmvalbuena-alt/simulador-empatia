@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-EnkZvIvO+BWsibH+LeVntnP/V/qPVd+ceged+rwrwY0=' 'sha256-q7i0TVyOu5pQ+MCzUZw/mo0UB00d+mwTlrcy6YopL3U=' 'sha256-ljl3sTPd6t6obfwjC9Y3avIT3M9JqFu6DGI6N9ME4nw='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-EnkZvIvO+BWsibH+LeVntnP/V/qPVd+ceged+rwrwY0=' 'sha256-q7i0TVyOu5pQ+MCzUZw/mo0UB00d+mwTlrcy6YopL3U=' 'sha256-It86kBWvYHKTO+PyYKWLerQs54g9zqNGN/wqV2mEovY='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulador de empatía · Urgencias</title>
@@ -110,6 +110,22 @@ main { max-width: 1180px; margin: 0 auto; padding: 8px 16px 120px; }
 .chip.found { background: var(--accent); color: var(--surface); }
 .chip.locked { background: transparent; border: 1.5px dashed var(--line); color: var(--muted); padding: 2px 9px; }
 .badges { display: flex; gap: 8px; flex-wrap: wrap; }
+.ins-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.ins-sub { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 14px 0 2px; }
+.ins-list { list-style: none; margin: 0; padding: 0; }
+.ins-list li { display: flex; gap: 14px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
+.ins-list li:first-child { border-top: 0; }
+.ins-body { flex: 1; min-width: 0; display: grid; gap: 5px; }
+.ins-name { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; }
+.ins-list li.off .ins-name { color: var(--muted); }
+.ins-crit { font-size: 12.5px; color: var(--muted); line-height: 1.3; }
+.ins-bar { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+.ins-bar > span:first-child { flex: 1; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.ins-bar i { display: block; height: 4px; background: var(--accent); }
+.medal { flex: none; display: block; }
+.medal .rim-off { fill: var(--line); } .medal .in-off { fill: var(--sunk); } .medal .ic-off { stroke: var(--muted); }
+.tier-pill { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 11px; background: var(--sunk); border: 1px solid var(--line); font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--ink); white-space: nowrap; }
+.tier-pill b { width: 8px; height: 8px; border-radius: 4px; }
 .badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; padding: 4px 10px 4px 4px; border-radius: 999px; border: 1.5px dashed var(--line); color: var(--muted); }
 .badge i { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--sunk); font-style: normal; }
 .badge i svg { width: 13px; height: 13px; }
@@ -214,12 +230,12 @@ input[type=text]:focus, select:focus, textarea:focus { border-color: var(--accen
 .mine { margin: 6px auto 0; padding: 0 22px; max-width: 600px; min-height: 1.5em; text-align: center; color: var(--muted); font-style: italic; font-size: 16px; }
 .caption { margin: 8px auto 0; padding: 0 22px; max-width: 640px; min-height: 2.9em; text-align: center; font-size: 20px; line-height: 1.45; color: var(--ink); font-family: var(--font-body); }
 .caption.mine { color: var(--muted); font-style: italic; font-size: 17px; }
-.notice { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 60; width: min(560px, calc(100% - 24px)); box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; background: var(--ink); color: #fff; border-radius: 14px; padding: 14px 16px; box-shadow: 0 10px 30px rgba(0,0,0,.25); font-size: 15px; line-height: 1.4; }
-.notice.hidden { display: none; }
-.notice #noticeText { flex: 1 1 260px; }
-.notice .btn { background: #fff; color: var(--ink); }
+#notice { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 60; width: min(560px, calc(100% - 24px)); box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; background: #13252B; color: #fff; border-radius: 14px; padding: 14px 16px; box-shadow: 0 10px 30px rgba(0,0,0,.25); font-size: 15px; line-height: 1.4; }
+#notice.hidden { display: none; }
+#notice #noticeText { flex: 1 1 260px; }
+#notice .btn { background: #fff; color: #13252B; }
 .notice-x { background: none; border: 0; color: #fff; font-size: 22px; line-height: 1; cursor: pointer; padding: 4px 6px; }
-@media (max-width: 1000px) { body.in-setup .notice { bottom: calc(150px + env(safe-area-inset-bottom)); } }
+@media (max-width: 1000px) { body.in-setup #notice { bottom: calc(150px + env(safe-area-inset-bottom)); } }
 .toast { margin: 10px auto 0; max-width: 560px; background: var(--hint); border: 1px solid var(--hint-line); border-radius: 12px; padding: 10px 14px; font-size: 14.5px; display: flex; gap: 10px; align-items: flex-start; text-align: left; }
 .toast b { color: var(--ink); flex: none; }
 .toast button { margin-left: auto; background: none; border: 0; color: var(--muted); font-size: 18px; line-height: 1; padding: 0 2px; min-width: 28px; min-height: 28px; }
@@ -894,7 +910,7 @@ h1, h2, h3 { letter-spacing: -0.01em; }
   <!-- MIS SESIONES -->
   <section id="viewHistory" class="page hidden">
     <div class="page-h"><h1>Mis sesiones</h1></div>
-    <div class="card"><h2 style="font-size:17px">Tus insignias</h2><p class="muted" style="margin:4px 0 10px">Consigues una al sacar 70 o más en un caso de cada familia, en nivel Estándar o Exigente.</p><div class="badges" id="histBadges"></div></div>
+    <div class="card" id="insCard"><div class="ins-h"><h2 style="font-size:17px">Tus insignias</h2><span class="muted" id="insCount"></span></div><p class="muted" style="margin:4px 0 0;font-size:13.5px">Habilidades de empatía que el evaluador reconoce en tus informes. Cada una tiene tres niveles: bronce, plata y oro.</p><div id="insBody"><div class="muted" style="margin-top:10px"><span class="spinner"></span>Cargando…</div></div></div>
     <div class="card"><h2 style="font-size:17px">Tu evolución</h2><div class="history" id="histChart" style="margin-top:8px"></div></div>
     <div id="histList"></div>
     <div class="card danger-zone" style="display:grid; gap:10px">
@@ -3644,10 +3660,60 @@ function wireFeedback() {
   document.querySelectorAll(".report .muted").forEach(el => { if (/Sesiones en este navegador/.test(el.textContent)) el.textContent = "Tus sesiones completadas, guardadas con tu seudónimo."; });
 }
 
+/* ---------- Insignias de empatía (el servidor cuenta los logros a partir de los informes) ---------- */
+const INS_TIERS = { bronce: ["#A9744A", "Bronce"], plata: ["#A3AEB4", "Plata"], oro: ["#C9A24B", "Oro"] };
+const INS_ICON = {
+  emo: '<path d="M4 5h16v11H9l-5 4z"/><path d="M12 13.5s-3-1.8-3-3.6a1.6 1.6 0 0 1 3-.8 1.6 1.6 0 0 1 3 .8c0 1.8-3 3.6-3 3.6z"/>',
+  calma: '<path d="M3 9c3-3 6 3 9 0s6 3 9 0"/><path d="M3 15c3-3 6 3 9 0s6 3 9 0"/>',
+  det: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
+  pregunta: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.3 2.4c-.5.2-.8.6-.8 1.1v.5"/><path d="M12 17h.01"/>',
+  cierra: '<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4h-4"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/>',
+  jerga: '<path d="M4 6h10M4 11h7M4 16h6"/><path d="M14 16l2.5 2.5L21 13"/>',
+  const: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/><path d="M9 15l2 2 4-4"/>'
+};
+// Umbrales: sesiones en las que el evaluador reconoce la habilidad (Constancia: semanas distintas con informe)
+const INSIGNIAS = [
+  { k: "emo", name: "Pone nombre a la emoción", crit: "Nombra con claridad lo que siente el personaje.", at: [1, 3, 6] },
+  { k: "calma", name: "Calma la tormenta", crit: "Baja la emoción del personaje 4 puntos o más.", at: [1, 3, 6] },
+  { k: "det", name: "Detective", crit: "Descubre lo que preocupa al personaje y no cuenta.", at: [1, 3, 6] },
+  { k: "pregunta", name: "Pregunta antes de informar", crit: "Explora qué sabe o qué le preocupa antes de explicar.", at: [1, 3, 6] },
+  { k: "cierra", name: "Cierra el círculo", crit: "Termina con los siguientes pasos y cuándo volverá a informar.", at: [1, 3, 6] },
+  { k: "jerga", name: "Habla claro", crit: "Explica bien y sin jerga.", at: [1, 3, 6] },
+  { k: "const", name: "Constancia", crit: "Practica en semanas distintas.", at: [2, 4, 6], unit: ["semana", "semanas"] }
+];
+const insTier = (b, n) => n >= b.at[2] ? "oro" : n >= b.at[1] ? "plata" : n >= b.at[0] ? "bronce" : null;
+function medalSVG(k, size, tier) {
+  const H0 = "M32 2 L58 17 L58 47 L32 62 L6 47 L6 17 Z", H1 = "M32 7 L53.7 19.5 L53.7 44.5 L32 57 L10.3 44.5 L10.3 19.5 Z", H2 = "M32 10.5 L50.7 21.3 L50.7 42.7 L32 53.5 L13.3 42.7 L13.3 21.3 Z";
+  const body = tier
+    ? `<path d="${H0}" fill="${INS_TIERS[tier][0]}"/><path d="${H1}" fill="#0B5D60"/><path d="${H2}" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.2"/>`
+    : `<path class="rim-off" d="${H0}"/><path class="in-off" d="${H1}"/>`;
+  return `<svg class="medal" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true">${body}<g transform="translate(19 19) scale(1.0833)" fill="none" ${tier ? 'stroke="#fff"' : 'class="ic-off"'} stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${INS_ICON[k]}</g></svg>`;
+}
+const tierPill = t => `<span class="tier-pill"><b style="background:${INS_TIERS[t][0]}"></b>${INS_TIERS[t][1]}</span>`;
+function insRow(b, n) {
+  const tier = insTier(b, n), next = tier === "oro" ? null : tier === "plata" ? ["oro", b.at[2]] : tier === "bronce" ? ["plata", b.at[1]] : ["bronce", b.at[0]];
+  const label = tier ? `${INS_TIERS[tier][1]}: ${b.name}` : `${b.name}, aún sin conseguir`;
+  const bar = next ? `<span class="ins-bar"><span><i style="width:${Math.min(100, Math.round(n / next[1] * 100))}%"></i></span><span>${Math.min(n, next[1])}/${next[1]}${b.unit ? " " + b.unit[1] : ""} para ${next[0]}</span></span>`
+    : `<span class="ins-bar"><span><i style="width:100%"></i></span><span>Nivel máximo</span></span>`;
+  return `<li class="${tier ? "" : "off"}" aria-label="${esc(label)}">${medalSVG(b.k, 48, tier)}<div class="ins-body"><span class="ins-name"><span>${esc(b.name)}</span>${tier ? tierPill(tier) : ""}</span><span class="ins-crit">${esc(b.crit)}</span>${bar}</div></li>`;
+}
+async function loadInsignias() {
+  const box = $("insBody");
+  const { data, error } = await sb.rpc("my_badges");
+  if (error || !data) { box.innerHTML = `<div class="muted" style="margin-top:10px">No se han podido cargar tus insignias.</div>`; $("insCount").textContent = ""; return; }
+  const got = INSIGNIAS.filter(b => insTier(b, data[b.k] || 0)), rest = INSIGNIAS.filter(b => !insTier(b, data[b.k] || 0));
+  const rank = { oro: 3, plata: 2, bronce: 1 };
+  got.sort((a, b) => rank[insTier(b, data[b.k])] - rank[insTier(a, data[a.k])]);
+  rest.sort((a, b) => (data[b.k] || 0) / b.at[0] - (data[a.k] || 0) / a.at[0]);
+  $("insCount").textContent = `${got.length} de ${INSIGNIAS.length}`;
+  box.innerHTML = (got.length ? `<div class="ins-sub">Conseguidas</div><ul class="ins-list">${got.map(b => insRow(b, data[b.k] || 0)).join("")}</ul>` : "")
+    + (rest.length ? `<div class="ins-sub">${got.length ? "En progreso" : "Por conseguir"}</div><ul class="ins-list">${rest.map(b => insRow(b, data[b.k] || 0)).join("")}</ul>` : "");
+}
+
 /* ---------- Mis sesiones ---------- */
 async function openHistory() {
   show("viewHistory");
-  $("histBadges").innerHTML = badgesHTML(progress());
+  loadInsignias();
   $("histList").innerHTML = `<div class="card"><span class="spinner"></span>Cargando tus sesiones…</div>`;
   const { data, error } = await sb.from("sessions").select("id, case_id, level, lang, mode, provider, started_at, duration_s, total, exited, hints, incomplete").eq("user_id", state.profile.id).order("started_at", { ascending: false }).limit(100);
   if (error) { $("histList").innerHTML = `<div class="card">No se han podido cargar: ${esc(error.message)}</div>`; return; }

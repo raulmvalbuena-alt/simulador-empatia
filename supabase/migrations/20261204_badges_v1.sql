@@ -1,0 +1,3 @@
+-- Aplicada en producción el 2026-12-04 (badges_v1). Ver la función public.badge_counts en la base de datos.
+-- Insignias: cuenta, por usuario, sesiones con informe (finalizadas, sin manipulación) en las que el evaluador reconoce cada habilidad.
+-- my_badges() devuelve el recuento del usuario que llama; badge_counts(uuid) solo es accesible desde el servidor.

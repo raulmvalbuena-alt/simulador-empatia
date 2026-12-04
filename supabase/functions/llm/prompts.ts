@@ -463,6 +463,10 @@ export function scoreEval(ctx: any, text: string) {
   const pen = Math.min(10, pens.length * 2);
   const total = Math.max(0, bScore + nScore + gScore - pen);
   const str = (x: any, n: number) => String(x ?? "").slice(0, n);
+  // Emoción del personaje al empezar (la del caso) y al acabar (la que llevaba la app): sirve para la insignia «Calma la tormenta»
+  const c0: any = currentCase(), fin = Number(ctx?.emotion);
+  const emo = c0 && Number.isFinite(Number(c0.inicio)) && Number.isFinite(fin) && ctx?.emotion !== null && ctx?.emotion !== ""
+    ? { emo: { inicio: Math.round(Number(c0.inicio)), fin: Math.max(0, Math.min(10, Math.round(fin))) } } : {};
   const report = {
     bloque, nurse, care, penalizaciones: pens,
     fortalezas: (Array.isArray(r.fortalezas) ? r.fortalezas : []).slice(0, 3).map((x: any) => str(x, 300)),
@@ -470,7 +474,7 @@ export function scoreEval(ctx: any, text: string) {
     resumen: str(r.resumen, 600),
     manipulacion: r.manipulacion === true,
     oculta_descubierta: r.oculta_descubierta === true,
-    _nota: { total, b: bScore, n: nScore, g: gScore, pen, citas_no_verificadas: unverified, marco: F.name },
+    _nota: { total, b: bScore, n: nScore, g: gScore, pen, citas_no_verificadas: unverified, marco: F.name, ...emo },
   };
   return { report, scores: { b: bScore, n: nScore, g: gScore, pen }, total, turns: state.turns };
 }

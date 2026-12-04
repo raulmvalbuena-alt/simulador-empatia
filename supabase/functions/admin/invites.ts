@@ -1,7 +1,7 @@
-// Reenvío de invitaciones a quien nunca ha entrado (lo usan el Panel de Docencia y la tarea diaria).
+// Reenvío de invitaciones a quien nunca ha entrado (botón del Panel de Docencia).
 // deno-lint-ignore-file no-explicit-any
 export const APP_URL = "https://raulmvalbuena-alt.github.io/simulador-empatia/";
-export const MAX_AUTO = 2;               // reenvíos automáticos como máximo por persona
+
 export const EXPIRED_AFTER_MS = 24 * 3600 * 1000; // a partir de aquí la invitación se considera caducada
 
 export async function allUsers(admin: any) {

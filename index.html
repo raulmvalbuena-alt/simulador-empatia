@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-EnkZvIvO+BWsibH+LeVntnP/V/qPVd+ceged+rwrwY0=' 'sha256-XRloq/Eizn1jLY++U0OAKTNR0tO17RMtEAt5A9nrvEA=' 'sha256-2a5E3ZtziGQ3VcdUnnfu0t4YIvGfxgN+dsSbs+jz+3w='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-EnkZvIvO+BWsibH+LeVntnP/V/qPVd+ceged+rwrwY0=' 'sha256-XRloq/Eizn1jLY++U0OAKTNR0tO17RMtEAt5A9nrvEA=' 'sha256-m17iVduSvRNlpBZmdH51A/4c/xN+KBNdyuKEVbSfoh4='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulador de empatía · Urgencias</title>
@@ -3739,7 +3739,7 @@ function drawPeople(users, profs, costBy) {
   people.forEach(p => { p.sess = bySess.get(p.id) || []; p.last = p.sess[0]?.started_at || ""; });
   people.sort((a, b) => (b.last || "").localeCompare(a.last || "") || String(a.pseudonym || a.email || "").localeCompare(String(b.pseudonym || b.email || "")));
   if (!people.length) { $("adminUsers").innerHTML = `<span class="muted">Aún no hay participantes.</span>`; return; }
-  // Invitaciones: caducada si pasan 24 h desde la última sin entrar; la tarea diaria la reenvía sola (máx. 2 veces)
+  // Invitaciones: caducada si pasan 24 h desde la última sin entrar; Docencia la reenvía con un botón
   const invAge = u => Date.now() - Math.max(Date.parse(u.invited_at || 0) || 0, Date.parse(u.resent_at || 0) || 0);
   const status = u => {
     if (u.consent_at) return `<span class="chip accent">Activo</span>`;
@@ -3747,10 +3747,9 @@ function drawPeople(users, profs, costBy) {
     if (!users) return "";
     const re = u.resends ? ` · reenviada ${u.resends} ${u.resends === 1 ? "vez" : "veces"}` : "";
     if (invAge(u) < 864e5) return `<span class="chip">Invitado${re}</span>`;
-    if ((u.resends || 0) >= 2) return `<span class="chip warn">Sin respuesta tras 2 reenvíos</span>`;
     return `<span class="chip warn">Invitación caducada${re}</span>`;
   };
-  const resendBtn = p => users && p.pending && p.email && !p.is_admin ? `<div class="pp-resend"><button type="button" class="btn ghost small" data-resend="${esc(p.email)}">Reenviar invitación ahora</button><span class="muted">Si la invitación caduca, se reenvía sola una vez al día (2 veces como máximo).</span></div>` : "";
+  const resendBtn = p => users && p.pending && p.email && !p.is_admin ? `<div class="pp-resend"><button type="button" class="btn ghost small" data-resend="${esc(p.email)}">Reenviar invitación</button><span class="muted">Le llega un correo nuevo con su enlace de acceso.</span></div>` : "";
   const mins = s => s == null ? "—" : s < 60 ? s + " s" : Math.round(s / 60) + " min";
   const sessCard = s => {
     const c = costBy.get(s.id), sc = s.scores || {}, fb = s.feedback || {};

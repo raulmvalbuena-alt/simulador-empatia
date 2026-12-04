@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-EnkZvIvO+BWsibH+LeVntnP/V/qPVd+ceged+rwrwY0=' 'sha256-A4TzTuJQqiJumuUdMmwuqAH4D+Y/9jR9+fFMX/rVe0w=' 'sha256-cA7o5uOh+YboOGbvH6yC8DARawNigoCxO5h3OCWCK8I='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-EnkZvIvO+BWsibH+LeVntnP/V/qPVd+ceged+rwrwY0=' 'sha256-aXIIpwcofkJBUyBeWgcs2Q+w98x2nBxcopwnrEqal+w=' 'sha256-0vFsXstCtp4ntWUwHTmzPWoWsYYnn17r3HQQe5cgRsQ='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulador de empatía · Urgencias</title>
@@ -110,6 +110,14 @@ main { max-width: 1180px; margin: 0 auto; padding: 8px 16px 120px; }
 .chip.found { background: var(--accent); color: var(--surface); }
 .chip.locked { background: transparent; border: 1.5px dashed var(--line); color: var(--muted); padding: 2px 9px; }
 .badges { display: flex; gap: 8px; flex-wrap: wrap; }
+.unlock { display: flex; gap: 18px; align-items: center; border: 1.5px solid var(--accent); background: linear-gradient(135deg, var(--accent-soft), var(--surface) 70%); }
+.unlock-txt { display: grid; gap: 6px; min-width: 0; justify-items: start; }
+.unlock-k { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+.unlock-n { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-family: var(--font-display); font-size: 20px; font-weight: 700; }
+.unlock-c { font-size: 13.5px; color: var(--muted); }
+.unlock-more { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 2px; }
+.unlock-more .um { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; }
+@media (max-width: 560px) { .unlock { flex-direction: column; text-align: center; } .unlock-txt { justify-items: center; } .unlock-n { justify-content: center; } }
 .wall { border: 1px solid var(--line); background: var(--surface); border-radius: 14px; padding: 14px 16px; margin: 4px 0 14px; }
 .wall.hidden { display: none; }
 .wall-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
@@ -2912,6 +2920,7 @@ function startSession() {
   state.role = $("role").value;
   state.turns = []; state.hintsUsed = 0; state.ended = false; state.timeWarned = false; state.busy = false;
   state.sid = (state.sid || 0) + 1;
+  state.badges0 = null; sb.rpc("my_badges").then(({ data }) => { state.badges0 = data || null; });
   const c = currentCase(), l = currentLevel();
   $("log").innerHTML = "";
   $("input").disabled = false; $("input").value = "";
@@ -3097,7 +3106,6 @@ function progressCard(c, total, r, P0) {
   const fam = famOf(c.id);
   if (state.level >= 2 && total >= UNLOCK_SCORE) {
     if (!P0.pass2[c.id]) rows.push(["win", ICON.up, `Nivel Exigente desbloqueado con ${c.name}`, "Ahora puedes practicar este caso con interrupciones y un dilema final."]);
-    if (fam && !fam[2].some(id => P0.pass2[id])) rows.push(["win", ICON.badge, `Insignia conseguida: ${fam[1]}`, "Has superado tu primer caso de esta familia."]);
   } else if (state.level === 2 && !P0.pass2[c.id]) rows.push(["", ICON.up, pts(UNLOCK_SCORE - total, "para el nivel Exigente").replace(/\.$/, ""), `Saca ${UNLOCK_SCORE} o más en Estándar con ${c.name} para desbloquearlo.`]);
   else if (state.level === 1) rows.push(["", ICON.up, "Sube a Estándar cuando te sientas cómodo", `En Estándar, con ${UNLOCK_SCORE} o más, desbloqueas el nivel Exigente.`]);
   return `<div class="card prog-card" role="region" aria-label="Tu progreso">
@@ -3124,6 +3132,7 @@ function renderReport(r, secs) {
   const total = SN ? Math.max(0, Math.min(100, Math.round(Number(SN.total)))) : Math.max(0, bScore + nScore + gScore - pen);
   state.lastTotal = total; state.lastScores = { b: bScore, n: nScore, g: gScore, pen };
   const P0 = progress();
+  if (!state.viewOnly) setTimeout(showUnlocks, 50);
   let hist = loadHistory(); hist.push({ t: total, c: c.id, l: state.level }); saveHistory(hist);
 
   const color = total >= 75 ? "var(--calm)" : total >= 50 ? "var(--mid)" : "var(--high)";
@@ -3174,7 +3183,7 @@ function renderReport(r, secs) {
       <span class="why">${esc(top.problema)}</span>
     </div>` : ""}
 
-    ${state.viewOnly ? "" : progressCard(c, total, r, P0)}
+    ${state.viewOnly ? "" : `<div id="unlockBox"></div>` + progressCard(c, total, r, P0)}
 
     <div class="card fw">
       <h2>${fwName} <small>${fwSub} · pulsa una letra para ver la evidencia</small></h2>
@@ -3701,11 +3710,18 @@ const INSIGNIAS = [
   { k: "jerga", name: "Habla claro", crit: "Explica bien y sin jerga.", at: [1, 3, 6] },
   { k: "const", name: "Constancia", crit: "Practica en semanas distintas.", at: [2, 4, 6], unit: ["semana", "semanas"] }
 ];
+// Color de cada insignia, tomado del aro del logo (coral, naranja, ocre, azul y verde azulado)
+const INS_FILL = {
+  emo: ["#E2593A", "#C2452A"], calma: ["#3C8DB5", "#22698C"], det: ["#237D85", "#0B5D60"],
+  pregunta: ["#E2813E", "#C3622A"], cierra: ["#3A979B", "#1D7476"], jerga: ["#D1A24B", "#A47828"],
+  const: ["#E2593A", "#E2813E", "#D1A24B", "#2F7DA1"]
+};
 const insTier = (b, n) => n >= b.at[2] ? "oro" : n >= b.at[1] ? "plata" : n >= b.at[0] ? "bronce" : null;
 function medalSVG(k, size, tier) {
   const H0 = "M32 2 L58 17 L58 47 L32 62 L6 47 L6 17 Z", H1 = "M32 7 L53.7 19.5 L53.7 44.5 L32 57 L10.3 44.5 L10.3 19.5 Z", H2 = "M32 10.5 L50.7 21.3 L50.7 42.7 L32 53.5 L13.3 42.7 L13.3 21.3 Z";
+  const gid = "mg" + (++medalSVG.n || (medalSVG.n = 1));
   const body = tier
-    ? `<path d="${H0}" fill="${INS_TIERS[tier][0]}"/><path d="${H1}" fill="#0B5D60"/><path d="${H2}" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.2"/>`
+    ? `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1">${INS_FILL[k].map((c, i, a) => `<stop offset="${a.length > 1 ? i / (a.length - 1) : 0}" stop-color="${c}"/>`).join("")}</linearGradient></defs><path d="${H0}" fill="${INS_TIERS[tier][0]}"/><path d="${H1}" fill="#fff"/><path d="${H1}" transform="translate(32 32) scale(.9) translate(-32 -32)" fill="url(#${gid})"/><path d="${H2}" transform="translate(32 32) scale(.9) translate(-32 -32)" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="1.2"/>`
     : `<path class="rim-off" d="${H0}"/><path class="in-off" d="${H1}"/>`;
   return `<svg class="medal" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true">${body}<g transform="translate(19 19) scale(1.0833)" fill="none" ${tier ? 'stroke="#fff"' : 'class="ic-off"'} stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${INS_ICON[k]}</g></svg>`;
 }
@@ -3728,6 +3744,27 @@ async function loadInsignias() {
   $("insCount").textContent = `${got.length} de ${INSIGNIAS.length}`;
   box.innerHTML = (got.length ? `<div class="ins-sub">Conseguidas</div><ul class="ins-list">${got.map(b => insRow(b, data[b.k] || 0)).join("")}</ul>` : "")
     + (rest.length ? `<div class="ins-sub">${got.length ? "En progreso" : "Por conseguir"}</div><ul class="ins-list">${rest.map(b => insRow(b, data[b.k] || 0)).join("")}</ul>` : "");
+}
+
+/* ---------- Insignia conseguida o subida de nivel, en el informe ---------- */
+async function showUnlocks() {
+  const before = state.badges0, box = $("unlockBox");
+  if (!before || !box) return;
+  const { data: now } = await sb.rpc("my_badges");
+  if (!now || !$("unlockBox")) return;
+  const rank = { bronce: 1, plata: 2, oro: 3 };
+  const ups = INSIGNIAS.map(b => ({ b, t0: insTier(b, before[b.k] || 0), t1: insTier(b, now[b.k] || 0) }))
+    .filter(x => x.t1 && (!x.t0 || rank[x.t1] > rank[x.t0]));
+  if (!ups.length) return;
+  wallAt = 0;
+  const [main, ...more] = ups;
+  const head = main.t0 ? `Has subido a ${INS_TIERS[main.t1][1].toLowerCase()}` : "Insignia conseguida";
+  box.innerHTML = `<div class="card unlock" role="status">
+    ${medalSVG(main.b.k, 96, main.t1)}
+    <div class="unlock-txt"><span class="unlock-k">${head}</span><span class="unlock-n">${esc(main.b.name)} ${tierPill(main.t1)}</span><span class="unlock-c">${esc(main.b.crit)}</span>
+    ${more.length ? `<span class="unlock-more">${more.map(x => `<span class="um">${medalSVG(x.b.k, 28, x.t1)}${esc(x.b.name)} · ${INS_TIERS[x.t1][1].toLowerCase()}</span>`).join("")}</span>` : ""}
+    <button type="button" class="linkish" id="unlockGo">Ver mis insignias</button></div></div>`;
+  $("unlockGo").onclick = () => openHistory();
 }
 
 /* ---------- Muro anónimo del estamento ---------- */

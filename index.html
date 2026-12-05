@@ -1302,6 +1302,7 @@ const OPENAI_VOICES = ["ash", "onyx", "echo", "verse", "ballad", "coral", "sage"
 const LANG_NAME = { es: "castellano de España", ca: "catalán", en: "inglés británico" };
 /* Un solo reproductor de audio para toda la sesión: en el iPhone hay que "desbloquearlo" con un toque */
 const SILENT_MP3 = "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAAAAA//OEwAAAAAAAAAAAAEluZm8AAAAPAAAAEwAAAogAVVVVVVVeXl5eXmhoaGhocXFxcXFxe3t7e3uEhISEhI6Ojo6Ol5eXl5eXoaGhoaGqqqqqqrS0tLS0vb29vb29x8fHx8fQ0NDQ0Nra2tra4+Pj4+Pj7e3t7e329vb29v//////AAAAAExhdmM2MC4zMQAAAAAAAAAAAAAAACQDAAAAAAAAAAKIyEHybQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//MUxAAAAANIAAAAAExBTUUzLjEwMFVV//MUxAsAAANIAAAAAFVVVVVVVVVVVVVV//MUxBYAAANIAAAAAFVVVVVVVVVVVVVV//MUxCEAAANIAAAAAFVVVVVVVVVVVVVV//MUxCwAAANIAAAAAFVVVVVVVVVVVVVV//MUxDcAAANIAAAAAFVVVVVVVVVVVVVV//MUxEIAAANIAAAAAFVVVVVVVVVVVVVV//MUxE0AAANIAAAAAFVVVVVVVVVVVVVV//MUxFgAAANIAAAAAFVVVVVVVVVVVVVV//MUxGMAAANIAAAAAFVVVVVVVVVVVVVV//MUxG4AAANIAAAAAFVVVVVVVVVVVVVV//MUxHkAAANIAAAAAFVVVVVVVVVVVVVV//MUxIQAAANIAAAAAFVVVVVVVVVVVVVV//MUxI8AAANIAAAAAFVVVVVVVVVVVVVV//MUxJoAAANIAAAAAFVVVVVVVVVVVVVV//MUxKUAAANIAAAAAFVVVVVVVVVVVVVV//MUxLAAAANIAAAAAFVVVVVVVVVVVVVV//MUxLsAAANIAAAAAFVVVVVVVVVVVVVV//MUxMYAAANIAAAAAFVVVVVVVVVVVVVV";
+const IS_IOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const player = new Audio();
 player.preload = "auto";
 player.setAttribute("playsinline", "");
@@ -1352,6 +1353,9 @@ function makeTTS() {
       faceCheck();
       // Con cara realista el audio va a Simli (que lo devuelve sincronizado con los labios); si no, se reproduce aquí
       const sink = faceActive() ? faceSink() : null;
+      // iPhone/iPad: después de usar el micrófono, el audio por Web Audio puede quedarse mudo sin dar error.
+      // Ahí se usa la voz normal (reproductor de audio), que sí suena siempre.
+      if (!sink && IS_IOS) return null;
       const ac = sink ? null : ensureAC();
       if (!sink && (!ac || ac.state !== "running")) return null;
       const voice = caseVoice(currentCase());
@@ -1762,7 +1766,10 @@ function makeDictation() {
   const startMeter = s => {
     meter = { voicedMs: 0, maxRms: 0, src: null, an: null, iv: null };
     try {
-      const ac = ensureAC(); if (!ac) return;
+      // Contexto de audio propio para el medidor (se cierra al acabar): el micrófono no toca el que reproduce la voz
+      const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+      const ac = new C(); meter.ac = ac;
+      if (ac.state === "suspended") ac.resume().catch(() => {});
       const src = ac.createMediaStreamSource(s), an = ac.createAnalyser();
       an.fftSize = 1024; src.connect(an);
       const buf = new Float32Array(an.fftSize), m = meter;
@@ -1776,7 +1783,7 @@ function makeDictation() {
       }, 100);
     } catch (e) {}
   };
-  const stopMeter = () => { const m = meter; if (!m) return null; clearInterval(m.iv); try { m.src && m.src.disconnect(); } catch (e) {} return m; };
+  const stopMeter = () => { const m = meter; if (!m) return null; clearInterval(m.iv); try { m.src && m.src.disconnect(); } catch (e) {} try { m.ac && m.ac.close().catch(() => {}); } catch (e) {} return m; };
   const cb = { s: () => {}, p: () => {}, f: () => {} };
   const pickMime = () => ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || "";
   return {

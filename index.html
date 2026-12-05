@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-0KWkAGrVG47k3Nukl4naLinjBPWJlOaHwmrhmew3sjw=' 'sha256-QL99UcG0T+oNgPdd5358cMtWuYPYFHODOETd/l9WYQA=' 'sha256-8RrpCow8D49I6QXWJZYz4DO+t8PYw8PMpVBj3pfi5ZU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-vV0Llj3qxblHYCgDk1LWggBR8ZtccaHu2kwX7DoDHXo=' 'sha256-QL99UcG0T+oNgPdd5358cMtWuYPYFHODOETd/l9WYQA=' 'sha256-8RrpCow8D49I6QXWJZYz4DO+t8PYw8PMpVBj3pfi5ZU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulador de empatía · Urgencias</title>
@@ -1749,8 +1749,9 @@ function faceSink() {
       return new Promise(res => {
         let done = false;
         const fin = () => { if (done) return; done = true; FACE.onSilent = null; clearTimeout(to); res(); };
-        const to = setTimeout(fin, Math.max(600, endAt - performance.now() + (anam ? 700 : 2500)));
-        FACE.onSilent = () => { if (performance.now() >= endAt - 700) fin(); };
+        // Anam tarda un poco más en sincronizar los labios: se espera más para no abrir el micrófono antes de que acabe la frase
+        const to = setTimeout(fin, Math.max(600, endAt - performance.now() + (anam ? 1500 : 2500)));
+        FACE.onSilent = () => { if (performance.now() >= endAt - (anam ? 0 : 700)) fin(); };
       });
     },
     clear() { out = new Uint8Array(0); const cl = FACE.client; if (cl) { try { cl.ClearBuffer(); } catch (e) {} } FACE.onSilent = null; }
@@ -1766,10 +1767,7 @@ function makeDictation() {
   const startMeter = s => {
     meter = { voicedMs: 0, maxRms: 0, src: null, an: null, iv: null };
     try {
-      // Contexto de audio propio para el medidor (se cierra al acabar): el micrófono no toca el que reproduce la voz
-      const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
-      const ac = new C(); meter.ac = ac;
-      if (ac.state === "suspended") ac.resume().catch(() => {});
+      const ac = ensureAC(); if (!ac) return;
       const src = ac.createMediaStreamSource(s), an = ac.createAnalyser();
       an.fftSize = 1024; src.connect(an);
       const buf = new Float32Array(an.fftSize), m = meter;
@@ -1783,7 +1781,7 @@ function makeDictation() {
       }, 100);
     } catch (e) {}
   };
-  const stopMeter = () => { const m = meter; if (!m) return null; clearInterval(m.iv); try { m.src && m.src.disconnect(); } catch (e) {} try { m.ac && m.ac.close().catch(() => {}); } catch (e) {} return m; };
+  const stopMeter = () => { const m = meter; if (!m) return null; clearInterval(m.iv); try { m.src && m.src.disconnect(); } catch (e) {} return m; };
   const cb = { s: () => {}, p: () => {}, f: () => {} };
   const pickMime = () => ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || "";
   return {
@@ -1820,6 +1818,8 @@ function makeDictation() {
         await new Promise(res => { r.onstop = res; r.stop(); });
         if (stream) stream.getTracks().forEach(t => t.stop());
         stream = null;
+        // iPhone: al usar el micrófono, iOS puede pausar el audio de la cara realista; se reanuda al soltarlo
+        if (IS_IOS) { ["simliVideo", "simliAudio"].forEach(id => { try { const el = $(id); if (el && el.srcObject && el.paused) el.play().catch(() => {}); } catch (e) {} }); }
         const blob = new Blob(chunks, { type: r.mimeType || "audio/webm" });
         let text = "";
         // Sin voz: menos de 1 s grabado o, si el medidor funciona (maxRms > 0), menos de 0,3 s con voz

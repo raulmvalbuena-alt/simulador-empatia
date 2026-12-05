@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-vV0Llj3qxblHYCgDk1LWggBR8ZtccaHu2kwX7DoDHXo=' 'sha256-mZLdtW+REdCCWpbSVWZ41r7t1XbiKHuobNxuEz+sj+s=' 'sha256-8RrpCow8D49I6QXWJZYz4DO+t8PYw8PMpVBj3pfi5ZU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-vV0Llj3qxblHYCgDk1LWggBR8ZtccaHu2kwX7DoDHXo=' 'sha256-mZLdtW+REdCCWpbSVWZ41r7t1XbiKHuobNxuEz+sj+s=' 'sha256-kP7Z06DrG0zb5cNYNaP3Aj9hkQEQPWVM3CQX39vgt2c='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulador de empatía · Urgencias</title>
@@ -353,7 +353,7 @@ ul.clean { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
 .improve .alt { font-weight: 700; }
 .pen-list { display: flex; gap: 6px; flex-wrap: wrap; }
 .pen-list .chip { background: color-mix(in srgb, var(--high) 14%, transparent); color: var(--high); }
-.history { display: flex; align-items: end; gap: 8px; height: 90px; padding-top: 18px; }
+.history { display: flex; align-items: end; gap: 8px; height: 90px; padding-top: 18px; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
 .history div { flex: 0 0 30px; background: var(--accent-soft); border-radius: 6px 6px 0 0; position: relative; }
 .history div.last { background: var(--accent); }
 .history span { position: absolute; top: -18px; left: 0; right: 0; text-align: center; font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -778,6 +778,15 @@ h1, h2, h3 { letter-spacing: -0.01em; }
   body.in-session main { padding-top: 8px; }
   .avatar-holder { height: clamp(180px, 29vh, 340px); }
   .caption { font-size: 16px; padding: 10px 14px; }
+}
+
+/* Sesión en el móvil: el micro queda fijo abajo y la transcripción tiene su propio desplazamiento, para no perder la cara */
+@media (max-width: 920px) {
+  body.in-session #voiceDock:not(.hidden) { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; padding-bottom: calc(18px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -6px 20px rgba(0, 0, 0, .08); }
+  body.in-session main { padding-bottom: calc(var(--dock-h, 0px) + 8px); }
+  body.in-session .transcript { max-height: max(160px, 34dvh); }
+  body.in-session .transcript .log { flex: 1 1 auto; min-height: 0; }
+  body.in-session #notice { bottom: calc(var(--dock-h, 0px) + 12px); }
 }
 
 /* Elegir caso v2 */
@@ -3704,6 +3713,11 @@ window.startSession = function () {
   });
 };
 $("startBtn").onclick = () => window.startSession();
+// Altura real de la barra del micro (fija abajo en el móvil), para reservar su espacio
+try { new ResizeObserver(() => document.documentElement.style.setProperty("--dock-h", $("voiceDock").offsetHeight + "px")).observe($("voiceDock")); } catch (e) {}
+// Gráfico de evolución: se abre mostrando las sesiones más recientes (a la derecha)
+const histEnd = () => requestAnimationFrame(() => document.querySelectorAll(".history").forEach(h => { h.scrollLeft = h.scrollWidth; }));
+try { const mo = new MutationObserver(histEnd); mo.observe($("histChart"), { childList: true }); mo.observe($("viewReport"), { childList: true }); } catch (e) {}
 function drawFaceSeg() {
   const on = faceWanted();
   const m = on ? faceMode() : "off";

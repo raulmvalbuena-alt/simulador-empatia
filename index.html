@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-4aSugourId0f3ecx4xCaCH6GRYqwR1+GTRXKQU7Fdz0=' 'sha256-VgIM2nbp+oYfY0v7TgS8S5UUeQ5NZ13a+qw1EfrcStQ=' 'sha256-fizGiaX2WPJh+xfOFJxGFw1rmcL6IpEZcRgYvx4oOBo='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-4aSugourId0f3ecx4xCaCH6GRYqwR1+GTRXKQU7Fdz0=' 'sha256-VgIM2nbp+oYfY0v7TgS8S5UUeQ5NZ13a+qw1EfrcStQ=' 'sha256-HBmiWc+1DiQAifAImtAHMPz5tElTVD//JSG41CespdA='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulador de empatía · Urgencias</title>
@@ -118,6 +118,26 @@ main { max-width: 1180px; margin: 0 auto; padding: 8px 16px 120px; }
 .unlock-more { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 2px; }
 .unlock-more .um { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; }
 @media (max-width: 560px) { .unlock { flex-direction: column; text-align: center; } .unlock-txt { justify-items: center; } .unlock-n { justify-content: center; } }
+.closed-hero { display: grid; gap: 10px; }
+.closed-hero h1 { margin: 0; font-size: clamp(24px, 4vw, 32px); }
+.closed-hero p { margin: 0; line-height: 1.5; }
+.closed-hero .eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+.survey { display: grid; gap: 16px; }
+.survey fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 8px; }
+.survey legend { font-weight: 600; line-height: 1.4; margin-bottom: 8px; padding: 0; }
+.sv-scale { display: flex; gap: 6px; flex-wrap: wrap; }
+.sv-scale button, .sv-opts button { min-height: 44px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 10px; font: inherit; cursor: pointer; }
+.sv-scale button { min-width: 44px; flex: 1 1 0; font-weight: 700; }
+.sv-scale.nps { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 4px; }
+.sv-scale.nps button { min-width: 0; padding: 0; }
+.sv-opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.sv-opts button { padding: 8px 14px; text-align: left; }
+.sv-scale button[aria-pressed="true"], .sv-opts button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.sv-ends { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--muted); }
+.survey textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); }
+.sv-foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.close-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.close-row input { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); min-height: 40px; }
 .wall { border: 1px solid var(--line); background: var(--surface); border-radius: 14px; padding: 14px 16px; margin: 4px 0 14px; }
 .wall.hidden { display: none; }
 .wall-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
@@ -980,11 +1000,53 @@ h1, h2, h3 { letter-spacing: -0.01em; }
     </div>
   </section>
 
+  <!-- PILOTO CERRADO (participantes) -->
+  <section id="viewClosed" class="page hidden">
+    <div class="card closed-hero">
+      <p class="eyebrow">Simulador de empatía · Urgencias</p>
+      <h1>El piloto ha terminado</h1>
+      <p>Gracias por tu tiempo, tu paciencia y tus comentarios. Algunos ya sirvieron para mejorar casos durante el propio piloto.</p>
+      <p>Lo que has usado es una demo (un producto mínimo viable), no la versión final. Con lo aprendido estamos preparando la siguiente fase, con mejoras y casos nuevos. Te avisaremos.</p>
+      <div><button type="button" class="btn ghost" id="closedHist">Ver mis sesiones e informes</button></div>
+    </div>
+    <form class="card survey" id="survey" novalidate>
+      <h2 style="font-size:19px">Una encuesta muy breve</h2>
+      <p class="muted" style="margin:0">Menos de un minuto. Nos ayuda a preparar la siguiente fase.</p>
+      <fieldset><legend>1. En conjunto, ¿cuánto te ha ayudado el simulador a comunicarte mejor con pacientes y familiares?</legend>
+        <div class="sv-scale" data-q="ayuda"></div><div class="sv-ends"><span>Nada</span><span>Mucho</span></div></fieldset>
+      <fieldset><legend>2. ¿Has usado en tu trabajo algo de lo que practicaste?</legend>
+        <div class="sv-opts" data-q="uso" data-kind="one"></div></fieldset>
+      <fieldset><legend>3. ¿Qué te ha resultado más útil? <span class="muted">(hasta dos)</span></legend>
+        <div class="sv-opts" data-q="util" data-kind="two"></div></fieldset>
+      <fieldset><legend>4. ¿Te gustaría seguir usándolo?</legend>
+        <div class="sv-opts" data-q="seguir" data-kind="one"></div></fieldset>
+      <fieldset><legend>5. ¿Lo recomendarías a un compañero?</legend>
+        <div class="sv-scale nps" data-q="nps"></div><div class="sv-ends"><span>Nada probable</span><span>Muy probable</span></div></fieldset>
+      <fieldset><legend>6. ¿Qué mejorarías? <span class="muted">(opcional)</span></legend>
+        <label for="svText" class="sr-only">Qué mejorarías</label>
+        <textarea id="svText" rows="3" maxlength="1500" placeholder="Escribe aquí lo que quieras"></textarea></fieldset>
+      <div class="sv-foot"><button type="submit" class="btn" id="svSend">Enviar</button><span class="muted" id="svMsg" role="status"></span></div>
+    </form>
+  </section>
+
   <!-- PANEL DE DOCENCIA -->
   <section id="viewAdmin" class="page hidden">
     <div class="page-h"><h1>Panel de Docencia</h1><button class="btn ghost" id="exportCsv" type="button">Exportar sesiones (CSV)</button></div>
     <div class="stats" id="adminStats"></div>
     <details class="card fbbox" id="adminFb" style="padding:0"></details>
+    <details class="card fbbox" id="adminSurvey" style="padding:0"></details>
+    <div class="card" style="display:grid; gap:10px" id="closeCard">
+      <h2 style="font-size:17px">Cierre del piloto</h2>
+      <div class="muted" id="closeState" role="status"></div>
+      <div class="close-row">
+        <label for="closeAt" class="sr-only">Fecha y hora de cierre</label>
+        <input type="datetime-local" id="closeAt">
+        <button type="button" class="btn" id="closeSave">Programar cierre</button>
+        <button type="button" class="btn ghost" id="closeNow">Cerrar ahora</button>
+        <button type="button" class="btn ghost" id="closeOpen">Reabrir</button>
+      </div>
+      <div class="muted" style="font-size:13px">Al cerrarse, los participantes ven el agradecimiento y la encuesta, y pueden consultar sus sesiones, pero no empezar otras. Quien esté en una sesión a esa hora tiene 20 minutos para terminarla. Docencia sigue con todo.</div>
+    </div>
     <div class="card" style="display:grid; gap:10px">
       <h2 style="font-size:17px">Modelo de IA para los participantes</h2>
       <div class="seg" id="defProvSeg" role="group" aria-label="Modelo de IA para los participantes" style="max-width:360px"></div>
@@ -3562,13 +3624,65 @@ state.dbId = null;
 state.viewOnly = false;
 
 const APP_URL = location.origin + location.pathname;
-const VIEWS_EXTRA = ["viewLogin", "viewPassword", "viewConsent", "viewHistory", "viewAdmin", "viewMetrics"];
+const VIEWS_EXTRA = ["viewLogin", "viewPassword", "viewConsent", "viewHistory", "viewAdmin", "viewMetrics", "viewClosed"];
 const _show = window.show;
 window.show = function (view) {
+  // Piloto cerrado: los participantes ven el cierre y la encuesta en lugar de la pantalla de practicar
+  if (view === "viewSetup" && pilotClosed()) { view = "viewClosed"; openClosed(); }
   VIEWS_EXTRA.forEach(v => $(v).classList.toggle("hidden", v !== view));
   _show(view);
-  document.querySelectorAll("#userNav [data-nav]").forEach(b => b.setAttribute("aria-current", String(b.dataset.nav === view)));
+  document.querySelectorAll("#userNav [data-nav]").forEach(b => b.setAttribute("aria-current", String(b.dataset.nav === view || (view === "viewClosed" && b.dataset.nav === "viewSetup"))));
 };
+/* ---------- Cierre del piloto ---------- */
+const pilotCloseTime = () => { const t = Date.parse(state.pilotClosesAt || ""); return Number.isFinite(t) ? t : null; };
+const pilotClosed = () => !(state.profile && state.profile.is_admin) && pilotCloseTime() != null && Date.now() >= pilotCloseTime();
+const SV = {
+  uso: [["varias", "Sí, varias veces"], ["alguna", "Alguna vez"], ["todavia", "Todavía no"]],
+  util: [["informe", "El informe con frases alternativas"], ["voz", "Practicar hablando en voz alta"], ["pistas", "Las pistas durante la conversación"], ["casos", "La variedad de casos"], ["insignias", "Las insignias"]],
+  seguir: [["si", "Sí"], ["tal_vez", "Tal vez"], ["no", "No"]]
+};
+let svAns = {};
+function svDraw() {
+  document.querySelectorAll("#survey [data-q]").forEach(box => {
+    const q = box.dataset.q;
+    if (q === "ayuda" || q === "nps") {
+      const lo = q === "nps" ? 0 : 1, hi = q === "nps" ? 10 : 5;
+      box.innerHTML = Array.from({ length: hi - lo + 1 }, (_, i) => lo + i).map(v => `<button type="button" data-v="${v}" aria-pressed="${svAns[q] === v}">${v}</button>`).join("");
+      box.querySelectorAll("button").forEach(b => b.onclick = () => { svAns[q] = Number(b.dataset.v); svDraw(); });
+    } else {
+      const multi = box.dataset.kind === "two", cur = svAns[q];
+      box.innerHTML = SV[q].map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${multi ? (cur || []).includes(v) : cur === v}">${esc(l)}</button>`).join("");
+      box.querySelectorAll("button").forEach(b => b.onclick = () => {
+        const v = b.dataset.v;
+        if (!multi) svAns[q] = v;
+        else { const a = (svAns[q] || []).filter(x => x !== v); if (a.length === (svAns[q] || []).length) { a.push(v); if (a.length > 2) a.shift(); } svAns[q] = a; }
+        svDraw();
+      });
+    }
+  });
+}
+async function openClosed() {
+  svAns = {}; $("svText").value = ""; $("svMsg").textContent = ""; svDraw();
+  if (!state.profile) return;
+  const { data } = await sb.from("pilot_survey").select("ayuda, uso, util, seguir, nps, mejoras").eq("user_id", state.profile.id).maybeSingle();
+  if (data) {
+    svAns = { ayuda: data.ayuda ?? undefined, uso: data.uso || undefined, util: data.util || [], seguir: data.seguir || undefined, nps: data.nps ?? undefined };
+    $("svText").value = data.mejoras || ""; svDraw();
+    $("svMsg").textContent = "Ya respondiste: gracias. Puedes cambiar tus respuestas y volver a enviarlas.";
+  }
+}
+$("closedHist").onclick = () => openHistory();
+$("survey").addEventListener("submit", async e => {
+  e.preventDefault();
+  if (svAns.ayuda == null && svAns.nps == null && !svAns.uso && !svAns.seguir && !(svAns.util || []).length && !$("svText").value.trim()) { $("svMsg").textContent = "Responde al menos una pregunta."; return; }
+  $("svSend").disabled = true; $("svMsg").textContent = "Enviando…";
+  const row = { user_id: state.profile.id, ayuda: svAns.ayuda ?? null, uso: svAns.uso || null, util: (svAns.util || []).length ? svAns.util : null, seguir: svAns.seguir || null, nps: svAns.nps ?? null, mejoras: maskPII($("svText").value.trim()).out.slice(0, 1500) || null, created_at: new Date().toISOString() };
+  const { error } = await sb.from("pilot_survey").upsert(row);
+  $("svSend").disabled = false;
+  $("svMsg").textContent = error ? "No se ha podido enviar. Inténtalo de nuevo." : "¡Gracias! Tus respuestas se han guardado.";
+});
+// Si la hora de cierre llega con la app abierta en la pantalla de practicar
+setInterval(() => { if (pilotClosed() && !$("viewSetup").classList.contains("hidden")) show("viewSetup"); }, 30000);
 function fmtDate(s) { try { return new Date(s).toLocaleString("es-ES", { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" }); } catch (e) { return s || ""; } }
 const caseTitle = id => (CASES.find(c => c.id === id) || { title: id }).title;
 function toastMsg(text) { if ($("viewSession").classList.contains("hidden")) showNotice(text, false); else showHint(text); }
@@ -3655,6 +3769,7 @@ async function loadSettings() {
     state.defaultProvider = m.default_provider === "openai" ? "openai" : "anthropic";
     state.defaultVoice = m.default_voice === "elevenlabs" ? "elevenlabs" : "openai";
     state.faceStyle = m.face_style === "photo" ? "photo" : "drawing";
+    state.pilotClosesAt = typeof m.pilot_closes_at === "string" ? m.pilot_closes_at : null;
     state.usdEur = Number(m.usd_eur) > 0 ? Number(m.usd_eur) : 0.88;
     try { const ff = m.face_frames_v2; state.faceFrames = typeof ff === "string" ? JSON.parse(ff) : (ff && typeof ff === "object" ? ff : {}); } catch (e) { state.faceFrames = {}; }
   } catch (e) { state.defaultProvider = "anthropic"; }
@@ -3831,6 +3946,7 @@ function saveAbandoned() {
   sb.from("sessions").update({ exited: true, ended_at: new Date().toISOString(), duration_s: secs, turns: state.turns.slice(), hints: state.hintsUsed }).eq("id", state.dbId).then(() => {});
 }
 window.startSession = function () {
+  if (pilotClosed()) { show("viewSetup"); return; }
   saveAbandoned();
   setTimeout(evalPending, 8000);
   state.reported = false; state.paused = false; state.elDown = false; state.charClosed = false;
@@ -4082,6 +4198,7 @@ async function openAdmin() {
     $("defFaceMsg").textContent = `Guardado: los participantes verán ${v === "photo" ? "fotos" : "dibujos"} la próxima vez que abran la app.`;
   });
   drawFace();
+  drawClose();
   $("adminUsers").innerHTML = `<span class="spinner"></span>Cargando…`;
   let users = null;
   try { ({ users } = await fnJSON("admin", { action: "list" })); } catch (e) { users = null; }
@@ -4137,6 +4254,26 @@ async function openAdmin() {
     </summary>${rated.length ? `<div style="overflow-x:auto"><table class="dtable fbt"><thead><tr><th>Fecha</th><th>Participante</th><th>Estamento</th><th>Caso</th><th>Nota</th><th>Realismo</th><th>Utilidad</th><th>Comentario</th></tr></thead><tbody>
       ${rated.map(s => `<tr><td>${fmtDate(s.started_at)}</td><td>${esc(s.pseudonym)}</td><td>${esc(shortRole(roleOf(s)))}</td><td>${esc(caseTitle(s.case_id))}</td><td><b>${s.total ?? "—"}</b></td><td>${s.feedback.real ?? "—"}</td><td>${s.feedback.util ?? "—"}</td><td class="fbc">${s.feedback.comment ? "«" + esc(s.feedback.comment) + "»" : `<span class="muted">—</span>`}</td></tr>`).join("")}
       </tbody></table></div>` : ""}<div></div>`;
+  // Encuesta final del piloto
+  const { data: sv } = await sb.from("pilot_survey").select("*").order("created_at", { ascending: false });
+  const svr = sv || [], pse = id => ((profs || []).find(x => x.id === id) || {}).pseudonym || "—";
+  const mean = k => { const v = svr.map(r => r[k]).filter(x => typeof x === "number"); return v.length ? (v.reduce((a, x) => a + x, 0) / v.length).toLocaleString("es-ES", { maximumFractionDigits: 1 }) : "—"; };
+  const npsV = svr.map(r => r.nps).filter(x => typeof x === "number");
+  const nps = npsV.length ? Math.round((npsV.filter(x => x >= 9).length - npsV.filter(x => x <= 6).length) / npsV.length * 100) : null;
+  const cnt = (k, v) => svr.filter(r => Array.isArray(r[k]) ? r[k].includes(v) : r[k] === v).length;
+  const lab = (k, v) => (SV[k].find(x => x[0] === v) || [, v])[1];
+  $("adminSurvey").innerHTML = `<summary style="padding:16px; display:grid; gap:6px; cursor:pointer">
+      <h2 style="font-size:17px"><span class="pp-arrow" aria-hidden="true">›</span> Encuesta final del piloto</h2>
+      <p class="muted" style="margin:0">${svr.length ? `${svr.length} ${svr.length === 1 ? "respuesta" : "respuestas"} · Ayuda <b>${mean("ayuda")}</b>/5 · Recomendación <b>${mean("nps")}</b>/10${nps != null ? ` (NPS ${nps > 0 ? "+" : ""}${nps})` : ""}` : "Todavía no hay respuestas. La encuesta aparece a los participantes cuando se cierra el piloto."}</p>
+    </summary>${svr.length ? `<div style="padding:0 16px 16px; display:grid; gap:12px">
+      <div class="muted" style="font-size:14px; line-height:1.6">
+        <b>Lo han usado en su trabajo:</b> ${SV.uso.map(([v, l]) => `${esc(l)} ${cnt("uso", v)}`).join(" · ")}<br>
+        <b>Más útil:</b> ${SV.util.map(([v, l]) => `${esc(l)} ${cnt("util", v)}`).join(" · ")}<br>
+        <b>Seguir usándolo:</b> ${SV.seguir.map(([v, l]) => `${esc(l)} ${cnt("seguir", v)}`).join(" · ")}
+      </div>
+      <div style="overflow-x:auto"><table class="dtable fbt"><thead><tr><th>Fecha</th><th>Participante</th><th>Ayuda</th><th>Uso</th><th>Más útil</th><th>Seguir</th><th>Recomienda</th><th>Qué mejorarías</th></tr></thead><tbody>
+      ${svr.map(r => `<tr><td>${fmtDate(r.created_at)}</td><td>${esc(pse(r.user_id))}</td><td>${r.ayuda ?? "—"}</td><td>${r.uso ? esc(lab("uso", r.uso)) : "—"}</td><td>${(r.util || []).map(v => esc(lab("util", v))).join("; ") || "—"}</td><td>${r.seguir ? esc(lab("seguir", r.seguir)) : "—"}</td><td>${r.nps ?? "—"}</td><td class="fbc">${r.mejoras ? "«" + esc(r.mejoras) + "»" : `<span class="muted">—</span>`}</td></tr>`).join("")}
+      </tbody></table></div></div>` : ""}<div></div>`;
   // Coste por sesión (todas las llamadas de esas sesiones)
   const costBy = new Map();
   const ids = state.adminRows.map(s => s.id);
@@ -4146,6 +4283,27 @@ async function openAdmin() {
   }
   drawPeople(users, profs || [], costBy);
 }
+function drawClose() {
+  const t = pilotCloseTime(), now = Date.now();
+  const fmt = ms => new Date(ms).toLocaleString("es-ES", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+  $("closeState").innerHTML = t == null ? "El piloto está <b>abierto</b>: no hay cierre programado."
+    : t > now ? `Cierre programado para el <b>${fmt(t)}</b>.` : `El piloto está <b>cerrado</b> desde el ${fmt(t)}.`;
+  const d = new Date(t ?? Date.parse("2026-12-07T13:00:00+01:00"));
+  const pad = n => String(n).padStart(2, "0");
+  $("closeAt").value = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  $("closeOpen").disabled = t == null;
+}
+async function saveClose(ms) {
+  const { error } = ms == null
+    ? await sb.from("app_settings").delete().eq("key", "pilot_closes_at")
+    : await sb.from("app_settings").upsert({ key: "pilot_closes_at", value: new Date(ms).toISOString(), updated_at: new Date().toISOString() });
+  if (error) { $("closeState").textContent = "No se ha podido guardar: " + error.message; return; }
+  state.pilotClosesAt = ms == null ? null : new Date(ms).toISOString();
+  drawClose();
+}
+$("closeSave").onclick = () => { const ms = Date.parse($("closeAt").value); if (!Number.isFinite(ms)) { $("closeState").textContent = "Elige una fecha y una hora."; return; } saveClose(ms); };
+$("closeNow").onclick = () => { if (confirm("¿Cerrar el piloto ahora? Los participantes verán el cierre y la encuesta.")) saveClose(Date.now()); };
+$("closeOpen").onclick = () => { if (confirm("¿Reabrir el piloto? Los participantes podrán volver a practicar.")) saveClose(null); };
 function editRole(p) {
   const opt = (v, l, cur) => `<option value="${esc(v)}"${String(v) === String(cur ?? "") ? " selected" : ""}>${esc(l)}</option>`;
   return `<div class="pp-edit" data-id="${esc(p.id)}"><span class="group-label">Estamento</span>

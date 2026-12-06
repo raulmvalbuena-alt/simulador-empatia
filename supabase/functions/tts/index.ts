@@ -1,5 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { CORS, appSetting, gate, json, logCall, quotaReply, sessionCase } from "../llm/common.ts";
+import { CORS, pilotClosedFor, appSetting, gate, json, logCall, quotaReply, sessionCase } from "../llm/common.ts";
 
 // Convierte la frase del personaje en voz y registra caracteres, duración estimada y latencia.
 // Por defecto OpenAI. ElevenLabs para Docencia, o para todos si Docencia lo activa en su panel (default_voice), con una voz de España por personaje y la emoción
@@ -47,6 +47,7 @@ Deno.serve(async (req: Request) => {
     let wantEL = provider === "elevenlabs" && Object.hasOwn(EL_VOICES, String(case_id));
     const g = await gate(req, "tts", wantEL);
     if (!g) return json({ error: "Usuario no autorizado" }, 403);
+    if (await pilotClosedFor(g.user.id, g.prof)) return json({ error: "El piloto ha terminado", code: "pilot_closed" }, 403);
     if (g.over) return quotaReply();
     const user = g.user;
     // Versiones antiguas de la app no dicen qué voz quieren: si Docencia ha puesto ElevenLabs para todos,

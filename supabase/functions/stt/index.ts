@@ -1,5 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { CORS, gate, json, logCall, quotaReply } from "../llm/common.ts";
+import { CORS, pilotClosedFor, gate, json, logCall, quotaReply } from "../llm/common.ts";
 
 // Descarta transcripciones que no pueden ser lo que dijo el profesional: audio casi vacío, otro alfabeto
 // (coreano, chino, cirílico…) cuando se habla en castellano/catalán/inglés, o las frases fantasma típicas.
@@ -38,6 +38,7 @@ Deno.serve(async (req: Request) => {
   try {
     const g = await gate(req, "stt");
     if (!g) return json({ error: "Usuario no autorizado" }, 403);
+    if (await pilotClosedFor(g.user.id, null)) return json({ error: "El piloto ha terminado", code: "pilot_closed" }, 403);
     if (g.over) return quotaReply();
     const user = g.user;
     const key = Deno.env.get("OPENAI_API_KEY");

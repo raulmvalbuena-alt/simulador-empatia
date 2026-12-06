@@ -1,5 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { CORS, gate, json, logCall, quotaReply, saveEval, storedSession } from "./common.ts";
+import { CORS, pilotClosedFor, gate, json, logCall, quotaReply, saveEval, storedSession } from "./common.ts";
 import { buildPrompt, roleAllows, scoreEval } from "./prompts.ts";
 
 // Llama al modelo de IA (Claude o GPT) y registra tokens y latencia.
@@ -48,6 +48,8 @@ Deno.serve(async (req: Request) => {
     if (prompt.length > 60000) return json({ error: "Conversación demasiado larga" }, 400);
     // Cada participante solo practica con su estamento y con los casos que le corresponden (Docencia, sin límite)
     const prof = g.prof;
+    // Piloto cerrado: los participantes ya no conversan (sí se termina de evaluar lo que estaba en marcha)
+    if (step !== "eval" && await pilotClosedFor(user.id, prof)) return json({ error: "El piloto ha terminado", code: "pilot_closed" }, 403);
     // Casos en prueba: solo Docencia
     if (!prof?.is_admin && ADMIN_ONLY.has(String(ctx?.case_id))) return json({ error: "Este caso aún no está disponible", code: "case_not_allowed" }, 403);
     if (!prof?.is_admin && body.from_db !== true) {

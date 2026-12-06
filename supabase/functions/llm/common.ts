@@ -75,6 +75,16 @@ export async function appSetting(key: string) {
   settingCache.set(key, { v: data?.value ?? null, until: Date.now() + 60_000 });
   return data?.value ?? null;
 }
+// Cierre del piloto (Docencia lo programa en su panel): desde 20 minutos después de la hora de cierre,
+// los participantes ya no pueden usar la IA, la voz ni el dictado (margen para terminar una sesión empezada).
+// Docencia sigue con todo.
+export async function pilotClosedFor(userId: string, prof?: { is_admin?: boolean } | null) {
+  const v = await appSetting("pilot_closes_at");
+  const t = Date.parse(String(v ?? ""));
+  if (!v || !Number.isFinite(t) || Date.now() < t + 20 * 60_000) return false;
+  const p = prof ?? await getProfile(userId);
+  return !p?.is_admin;
+}
 // Sesión guardada, para evaluarla desde lo que quedó en la base de datos (sesiones que no se finalizaron)
 export async function storedSession(sessionId: unknown) {
   if (typeof sessionId !== "string" || !UUID.test(sessionId)) return null;

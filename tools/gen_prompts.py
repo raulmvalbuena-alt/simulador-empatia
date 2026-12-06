@@ -36,6 +36,7 @@ export function buildPrompt(step: string, ctx: any): string {
     lang: Object.hasOwn(LANGS, String(ctx.lang)) ? ctx.lang : "es",
     role: ROLES.includes(ctx.role) ? ctx.role : ROLES[0],
     emotion: Math.max(0, Math.min(10, Math.round(Number(ctx.emotion) || 0))),
+    emotion2: Number.isFinite(Number(ctx.emotion2)) && ctx.emotion2 !== null && ctx.emotion2 !== "" ? Math.max(0, Math.min(10, Math.round(Number(ctx.emotion2)))) : null,
     turns,
   };
   if (step === "patient") return patientPrompt();

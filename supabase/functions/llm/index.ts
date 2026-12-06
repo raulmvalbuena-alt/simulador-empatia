@@ -6,6 +6,7 @@ import { buildPrompt, roleAllows, scoreEval } from "./prompts.ts";
 // La web no envía instrucciones: solo el paso (paciente, coach o evaluación), el caso y la conversación.
 // Las claves pegadas a mano a veces llevan espacios o caracteres invisibles: se eliminan
 const cleanKey = (n: string) => (Deno.env.get(n) || "").replace(/[^\x21-\x7E]/g, "");
+const ADMIN_ONLY = new Set(["consulta"]);
 const TIER: Record<string, string> = { patient: "quick", coach: "quick", eval: "complex" };
 const MAX_TOKENS: Record<string, number> = { patient: 1500, coach: 800, eval: 8000 };
 // Evaluación: la nota se calcula aquí (con citas comprobadas) y se guarda desde el servidor.
@@ -47,6 +48,8 @@ Deno.serve(async (req: Request) => {
     if (prompt.length > 60000) return json({ error: "Conversación demasiado larga" }, 400);
     // Cada participante solo practica con su estamento y con los casos que le corresponden (Docencia, sin límite)
     const prof = g.prof;
+    // Casos en prueba: solo Docencia
+    if (!prof?.is_admin && ADMIN_ONLY.has(String(ctx?.case_id))) return json({ error: "Este caso aún no está disponible", code: "case_not_allowed" }, 403);
     if (!prof?.is_admin && body.from_db !== true) {
       if (!prof?.role_set_at || ctx?.role !== prof.role_label) return json({ error: "Tu estamento no coincide con el de tu perfil", code: "role_mismatch" }, 403);
       if (!roleAllows(prof.role_label, ctx.case_id)) return json({ error: "Este caso no corresponde a tu estamento", code: "case_not_allowed" }, 403);

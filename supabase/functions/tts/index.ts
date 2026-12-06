@@ -15,6 +15,8 @@ const EL_VOICES: Record<string, { id: string; kind: "angry" | "distressed" | "ne
   torax: { id: "SabfaM2og6ifuyTIULce", kind: "distressed" },       // Sergio, 45 · Daniel
   antibiotico: { id: "uShnBlXHAqA27srS28g2", kind: "angry" },      // Elena, 39 · Mari
   identificacion: { id: "CcaM0Ks6lmSkmopauVPn", kind: "neutral" }, // Daniel, 26 · Javi
+  consulta: { id: "SabfaM2og6ifuyTIULce", kind: "distressed" },    // Antonio, 58 · Daniel (misma voz que Sergio)
+  consulta_m: { id: "qRUYV3qHrzHVxeSBlbb5", kind: "distressed" },  // Mercedes, 56 · Gloria (misma voz que Rosa)
 };
 // Emoción 0–10 → etiqueta de interpretación de ElevenLabs al inicio de la frase
 function elTag(kind: string, e: number) {

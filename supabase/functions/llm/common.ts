@@ -63,7 +63,7 @@ export async function gate(req: Request, fn: string, withProfile = false) {
 
 // Estamento y permisos del participante, leídos con permisos de servicio.
 export async function getProfile(id: string) {
-  const { data } = await admin.from("profiles").select("role_label, is_admin, role_set_at").eq("id", id).maybeSingle();
+  const { data } = await admin.from("profiles").select("role_label, is_admin, role_set_at, pilot_access, beta_cases").eq("id", id).maybeSingle();
   return data;
 }
 // Ajuste general de la app (lo cambia Docencia en su panel). Se guarda 60 s en memoria.
@@ -77,13 +77,13 @@ export async function appSetting(key: string) {
 }
 // Cierre del piloto (Docencia lo programa en su panel): desde 20 minutos después de la hora de cierre,
 // los participantes ya no pueden usar la IA, la voz ni el dictado (margen para terminar una sesión empezada).
-// Docencia sigue con todo.
-export async function pilotClosedFor(userId: string, prof?: { is_admin?: boolean } | null) {
+// Docencia y las personas a las que Docencia da acceso siguen con todo.
+export async function pilotClosedFor(userId: string, prof?: { is_admin?: boolean; pilot_access?: boolean } | null) {
   const v = await appSetting("pilot_closes_at");
   const t = Date.parse(String(v ?? ""));
   if (!v || !Number.isFinite(t) || Date.now() < t + 20 * 60_000) return false;
   const p = prof ?? await getProfile(userId);
-  return !p?.is_admin;
+  return !p?.is_admin && !p?.pilot_access;
 }
 // Sesión guardada, para evaluarla desde lo que quedó en la base de datos (sesiones que no se finalizaron)
 export async function storedSession(sessionId: unknown) {

@@ -50,8 +50,8 @@ Deno.serve(async (req: Request) => {
     const prof = g.prof;
     // Piloto cerrado: los participantes ya no conversan (sí se termina de evaluar lo que estaba en marcha)
     if (step !== "eval" && await pilotClosedFor(user.id, prof)) return json({ error: "El piloto ha terminado", code: "pilot_closed" }, 403);
-    // Casos en prueba: solo Docencia
-    if (!prof?.is_admin && ADMIN_ONLY.has(String(ctx?.case_id))) return json({ error: "Este caso aún no está disponible", code: "case_not_allowed" }, 403);
+    // Casos en prueba: solo Docencia y quien tenga acceso a ellos
+    if (!prof?.is_admin && !prof?.beta_cases && ADMIN_ONLY.has(String(ctx?.case_id))) return json({ error: "Este caso aún no está disponible", code: "case_not_allowed" }, 403);
     if (!prof?.is_admin && body.from_db !== true) {
       if (!prof?.role_set_at || ctx?.role !== prof.role_label) return json({ error: "Tu estamento no coincide con el de tu perfil", code: "role_mismatch" }, 403);
       if (!roleAllows(prof.role_label, ctx.case_id)) return json({ error: "Este caso no corresponde a tu estamento", code: "case_not_allowed" }, 403);

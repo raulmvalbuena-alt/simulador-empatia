@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-4aSugourId0f3ecx4xCaCH6GRYqwR1+GTRXKQU7Fdz0=' 'sha256-VgIM2nbp+oYfY0v7TgS8S5UUeQ5NZ13a+qw1EfrcStQ=' 'sha256-FffEONfzlj4pBVV5TXWBEv7Bzh7CzdsZZWniFYbtA2A='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-4aSugourId0f3ecx4xCaCH6GRYqwR1+GTRXKQU7Fdz0=' 'sha256-peAjEWsm6Er3XLnOHxGJq5h4T4O2Mh2dzKAFCh1x1p0=' 'sha256-iQ0nrstB8HYj9bBg0Tq9taQCn+DJJunaWH/VIj1NXZk='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulador de empatía · Urgencias</title>
@@ -122,6 +122,9 @@ main { max-width: 1180px; margin: 0 auto; padding: 8px 16px 120px; }
 .closed-hero h1 { margin: 0; font-size: clamp(24px, 4vw, 32px); }
 .closed-hero p { margin: 0; line-height: 1.5; }
 .closed-hero .eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+.pp-access { display: grid; gap: 6px; padding: 10px 12px; margin: 4px 0 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--sunk); font-size: 14px; }
+.pp-access label { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+.pp-access input { width: 18px; height: 18px; accent-color: var(--accent); }
 .close-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .close-row input { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); min-height: 40px; }
 .wall { border: 1px solid var(--line); background: var(--surface); border-radius: 14px; padding: 14px 16px; margin: 4px 0 14px; }
@@ -1012,7 +1015,7 @@ h1, h2, h3 { letter-spacing: -0.01em; }
         <button type="button" class="btn ghost" id="closeNow">Cerrar ahora</button>
         <button type="button" class="btn ghost" id="closeOpen">Reabrir</button>
       </div>
-      <div class="muted" style="font-size:13px">Al cerrarse, los participantes ven el agradecimiento y pueden consultar sus sesiones, pero no empezar otras. Quien esté en una sesión a esa hora tiene 20 minutos para terminarla. Docencia sigue con todo.</div>
+      <div class="muted" style="font-size:13px">Al cerrarse, los participantes ven el agradecimiento y pueden consultar sus sesiones, pero no empezar otras. Si quieres que alguien siga practicando (por ejemplo, para probar mejoras), márcalo en su ficha de la lista de abajo. Quien esté en una sesión a esa hora tiene 20 minutos para terminarla. Docencia sigue con todo.</div>
     </div>
     <div class="card" style="display:grid; gap:10px">
       <h2 style="font-size:17px">Modelo de IA para los participantes</h2>
@@ -2251,7 +2254,7 @@ const LOCALE = { es: "es-ES", ca: "ca-ES", en: "en-GB" };
 const CLAUDE_VOICES = ["ash", "onyx", "echo", "verse", "ballad", "coral", "sage", "shimmer", "nova"];
 // Voz fija por personaje (OpenAI), elegida por edad y carácter
 const VOICE_BY_CASE = { box: "ash", masa: "sage", via: "coral", admision: "onyx", pcr: "shimmer", torax: "echo", antibiotico: "nova", identificacion: "verse", consulta: "onyx", consulta_m: "sage" };
-const caseVisible = c => !c.adminOnly || !!(state.profile && state.profile.is_admin);
+const caseVisible = c => !c.adminOnly || !!(state.profile && (state.profile.is_admin || state.profile.beta_cases));
 function caseVoice(c) { return VOICE_BY_CASE[c.id] || (c.gender === "f" ? "coral" : "ash"); }
 /* ---------- Consulta a tres: paciente («a») y acompañante («b») en el mismo turno ---------- */
 const isDuo = () => { const c = typeof currentCase === "function" ? currentCase() : null; return !!(c && c.duo); };
@@ -2567,7 +2570,7 @@ function renderSetup() {
       <span class="cv-txt">
         <span class="cv-k">${esc(fam ? fam[1] : c.family || "")}</span>
         <span class="cv-t">${esc(c.name)}, ${c.age} · ${esc(c.title)}</span>
-        <span class="cv-m">${esc(c.emocion.charAt(0).toUpperCase() + c.emocion.slice(1))} ${c.inicio}/10${P.best[c.id] != null ? ` · <b>Récord ${P.best[c.id]}</b>` : ""}${P.found[c.id] ? " · Descubierta" : ""}${c.adminOnly ? " · En prueba (solo Docencia)" : ""}${f.ok ? "" : ` · ${esc(f.label)}`}</span>
+        <span class="cv-m">${esc(c.emocion.charAt(0).toUpperCase() + c.emocion.slice(1))} ${c.inicio}/10${P.best[c.id] != null ? ` · <b>Récord ${P.best[c.id]}</b>` : ""}${P.found[c.id] ? " · Descubierta" : ""}${c.adminOnly ? " · En prueba" : ""}${f.ok ? "" : ` · ${esc(f.label)}`}</span>
       </span>
     </button>`; }).join("");
   document.querySelectorAll("[data-case]").forEach(b => b.onclick = () => { state.caseId = b.dataset.case; facePreload(currentCase()); renderSetup(); });
@@ -3602,7 +3605,7 @@ window.show = function (view) {
 };
 /* ---------- Cierre del piloto ---------- */
 const pilotCloseTime = () => { const t = Date.parse(state.pilotClosesAt || ""); return Number.isFinite(t) ? t : null; };
-const pilotClosed = () => !(state.profile && state.profile.is_admin) && pilotCloseTime() != null && Date.now() >= pilotCloseTime();
+const pilotClosed = () => !(state.profile && (state.profile.is_admin || state.profile.pilot_access)) && pilotCloseTime() != null && Date.now() >= pilotCloseTime();
 $("closedHist").onclick = () => openHistory();
 // Si la hora de cierre llega con la app abierta en la pantalla de practicar
 setInterval(() => { if (pilotClosed() && !$("viewSetup").classList.contains("hidden")) show("viewSetup"); }, 30000);
@@ -3661,7 +3664,7 @@ $("loginAgain").onclick = () => { $("loginForm").classList.remove("hidden"); $("
 async function loadProfile() {
   const { data: { user } } = await sb.auth.getUser();
   if (!user) return null;
-  const { data, error } = await sb.from("profiles").select("id, pseudonym, role_label, is_admin, consent_at, has_password, res_year, specialty, role_set_at").eq("id", user.id).single();
+  const { data, error } = await sb.from("profiles").select("id, pseudonym, role_label, is_admin, consent_at, has_password, res_year, specialty, role_set_at, pilot_access, beta_cases").eq("id", user.id).single();
   if (error) return null;
   return data;
 }
@@ -4128,7 +4131,7 @@ async function openAdmin() {
   state.adminEmails = users ? new Set(users.map(u => String(u.email || "").toLowerCase())) : null;
   const [{ data: sess }, { data: profs }] = await Promise.all([
     sb.from("sessions").select("id, user_id, case_id, level, provider, role_label, started_at, duration_s, total, exited, hints, scores, feedback, incomplete, turns, oculta:report->oculta_descubierta").order("started_at", { ascending: false }).limit(500),
-    sb.from("profiles").select("id, pseudonym, role_label, is_admin, res_year, specialty, role_set_at")
+    sb.from("profiles").select("id, pseudonym, role_label, is_admin, res_year, specialty, role_set_at, pilot_access, beta_cases")
   ]);
   const ps = new Map((profs || []).map(p => [p.id, p.pseudonym]));
   const pf = new Map((profs || []).map(p => [p.id, p]));
@@ -4248,6 +4251,8 @@ function drawPeople(users, profs, costBy) {
   };
   const resendBtn = p => users && p.pending && p.email && !p.is_admin ? `<div class="pp-resend"><button type="button" class="btn ghost small" data-resend="${esc(p.email)}">Reenviar invitación</button><span class="muted">Le llega un correo nuevo con su enlace de acceso.</span></div>` : "";
   const mins = s => s == null ? "—" : s < 60 ? s + " s" : Math.round(s / 60) + " min";
+  // Acceso selectivo: seguir practicando tras el cierre del piloto y ver los casos en prueba
+  const accessRow = p => `<div class="pp-access"><label><input type="checkbox" data-acc="pilot_access" data-uid="${p.id}"${p.pilot_access ? " checked" : ""}> Puede seguir practicando tras el cierre del piloto</label><label><input type="checkbox" data-acc="beta_cases" data-uid="${p.id}"${p.beta_cases ? " checked" : ""}> Puede probar los casos en prueba</label></div>`;
   const sessCard = s => {
     const c = costBy.get(s.id), sc = s.scores || {}, fb = s.feedback || {};
     const proN = (s.turns || []).filter(x => x && x.who === "pro").length;
@@ -4276,12 +4281,21 @@ function drawPeople(users, profs, costBy) {
     return `<details class="pp"><summary><div class="pp-id"><div><span class="pp-arrow" aria-hidden="true">›</span><b>${esc(p.pseudonym || "Sin seudónimo")}</b>${p.is_admin ? ` <span class="chip accent">Docencia</span>` : ""}</div>${sub ? `<span class="muted">${sub}</span>` : ""}</div>
       <div class="pp-avg"><b>${a ?? "—"}</b><span>nota media</span></div>
       <div class="pp-k">${status(p)}<span class="chip">${p.sess.length} ${p.sess.length === 1 ? "sesión" : "sesiones"}</span>${p.sess.length ? `<span class="chip">Coste ${fmtEur(cost)}</span>` : ""}<span class="chip">${p.last ? "Última " + fmtDate(p.last) : p.last_sign_in_at ? "Acceso " + fmtDate(p.last_sign_in_at) : "Sin acceso"}</span></div></summary>
-      <div class="pp-list">${resendBtn(p)}${p.id && !p.is_admin ? editRole(p) : ""}${p.sess.length ? p.sess.map(sessCard).join("") : `<div class="muted" style="padding:6px 2px">Todavía no ha hecho ninguna sesión.</div>`}</div></details>`;
+      <div class="pp-list">${resendBtn(p)}${p.id && !p.is_admin ? accessRow(p) + editRole(p) : ""}${p.sess.length ? p.sess.map(sessCard).join("") : `<div class="muted" style="padding:6px 2px">Todavía no ha hecho ninguna sesión.</div>`}</div></details>`;
   }).join("");
   $("adminUsers").querySelectorAll("[data-evalnow]").forEach(b => b.onclick = async () => {
     b.disabled = true; const label = b.textContent; b.textContent = "Evaluando… (unos 20 s)";
     try { await fnJSON("llm", { step: "eval", from_db: true, session_id: b.dataset.evalnow, provider: state.defaultProvider || state.provider || "anthropic" }); b.textContent = "Evaluada"; setTimeout(openAdmin, 800); }
     catch (e) { b.textContent = label; b.disabled = false; toastMsg("No se ha podido evaluar: " + (e.message || "error")); }
+  });
+  $("adminUsers").querySelectorAll("[data-acc]").forEach(cb => cb.onchange = async () => {
+    cb.disabled = true;
+    const on = cb.checked, k = cb.dataset.acc;
+    const { error } = await sb.rpc("set_access", { p_user: cb.dataset.uid, p_pilot_access: k === "pilot_access" ? on : null, p_beta_cases: k === "beta_cases" ? on : null });
+    cb.disabled = false;
+    if (error) { cb.checked = !on; toastMsg("No se ha podido guardar: " + error.message); return; }
+    const pr = profs.find(x => x.id === cb.dataset.uid); if (pr) pr[k] = on;
+    toastMsg(on ? "Guardado: tendrá acceso la próxima vez que abra la app." : "Guardado: se le quita el acceso la próxima vez que abra la app.");
   });
   $("adminUsers").querySelectorAll("[data-resend]").forEach(b => b.onclick = async () => {
     b.disabled = true; const label = b.textContent; b.textContent = "Enviando…";

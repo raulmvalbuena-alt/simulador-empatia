@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-4aSugourId0f3ecx4xCaCH6GRYqwR1+GTRXKQU7Fdz0=' 'sha256-peAjEWsm6Er3XLnOHxGJq5h4T4O2Mh2dzKAFCh1x1p0=' 'sha256-iQ0nrstB8HYj9bBg0Tq9taQCn+DJJunaWH/VIj1NXZk='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-4aSugourId0f3ecx4xCaCH6GRYqwR1+GTRXKQU7Fdz0=' 'sha256-tLh8IcOXmNduUYTkEwRj5arIIbFuPX0r1/8yUgDNSQA=' 'sha256-iQ0nrstB8HYj9bBg0Tq9taQCn+DJJunaWH/VIj1NXZk='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulador de empatía · Urgencias</title>
@@ -239,6 +239,13 @@ input[type=text]:focus, select:focus, textarea:focus { border-color: var(--accen
 .timebar { margin: 0 18px; height: 6px; border-radius: 3px; background: var(--sunk); overflow: hidden; }
 .timebar span { display: block; height: 100%; width: 0; background: var(--accent); transition: width 1s linear; }
 .timebar.over span { background: var(--mid); }
+.facts { margin: 8px 18px 0; background: var(--sunk); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; line-height: 1.45; }
+.facts summary { cursor: pointer; padding: 8px 12px; font-weight: 600; color: var(--accent); list-style: none; }
+.facts summary::-webkit-details-marker { display: none; }
+.facts summary::after { content: " ▾"; }
+.facts[open] summary::after { content: " ▴"; }
+.facts > div { padding: 0 12px 10px; display: grid; gap: 6px; }
+.facts .muted { font-size: 13px; }
 .timetext { margin: 4px 18px 0; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; display: flex; justify-content: space-between; gap: 10px; }
 .persona { display: grid; justify-items: center; gap: 4px; padding: 14px 18px 4px; text-align: center; }
 /* Cara realista (Simli, prueba para Docencia): vídeo dentro del mismo círculo que el dibujo */
@@ -1189,6 +1196,7 @@ h1, h2, h3 { letter-spacing: -0.01em; }
         </div>
         <div class="timebar" id="timebar"><span id="timeFill"></span></div>
         <div class="timetext"><span><span id="clock">00:00</span> de <span id="limit"></span></span><span id="timeMsg"></span></div>
+        <details class="facts" id="factsBox" open><summary>Datos del caso</summary><div id="factsBody"></div></details>
 
         <div class="persona">
           <div class="avatar-holder" id="avatarHolder">
@@ -2294,6 +2302,21 @@ Object.assign(SHORT, {
   HH: ["H", "Escuchar"], HE: ["E", "Empatizar"], HA: ["A", "Disculparse"], HR: ["R", "Responder"], HD: ["D", "Analizar"]
 });
 const CARE_ITEMS = ["Hacerme sentir cómodo/a", "Dejarme contar mi historia", "Escucharme de verdad", "Interesarse por mí como persona", "Entender del todo mis preocupaciones", "Mostrar cuidado y compasión", "Ser positivo/a", "Explicar las cosas con claridad", "Ayudarme a sentir que tengo cierto control", "Hacer un plan de acción conmigo"];
+// Lo que el profesional sabe del caso (lo mismo que el evaluador da por conocido)
+function factsFor(c) {
+  const k = roleKind();
+  if (k === "adm") return { info: "", note: "Desde Admisión no tienes acceso a la historia clínica: puedes informar del circuito, los tiempos y a quién acudir." };
+  return { info: c.clinica || "", note: k === "enf" ? "Explica lo que corresponde a Enfermería; el diagnóstico lo comunica el médico." : "" };
+}
+function renderFacts(c) {
+  const box = $("factsBox"); if (!box) return;
+  const f = factsFor(c);
+  $("factsBody").innerHTML = `<div>${esc(c.descr || "")}</div>` +
+    (f.info ? `<div><b>Lo que consta en la historia:</b> ${esc(f.info)}</div>` : "") +
+    (f.note ? `<div class="muted">${esc(f.note)}</div>` : "") +
+    `<div class="muted">Preséntate como lo harías en la realidad (puedes inventarte un nombre).</div>`;
+  box.open = true; delete box.dataset.auto;
+}
 function roleKind() {
   const r = state.role || ($("role") ? $("role").value : "");
   return /admisi/i.test(r) ? "adm" : /enfermer/i.test(r) ? "enf" : "med";
@@ -2771,7 +2794,9 @@ function evalPrompt() {
   const F = frameworkFor(), block = F.items;
   return `Eres evaluador experto en comunicación clínica. Puntúa esta simulación formativa de ${c.ambito || "Urgencias"}.
 
-Caso: ${c.title}. ${c.situacion} Información y opciones del caso (lo que corresponda según el rol del profesional): ${c.clinica}
+Caso: ${c.title}. ${c.situacion}
+Información clínica que se mostró al profesional antes de empezar: ${roleKind() === "adm" ? "ninguna (Admisión no tiene acceso a la historia clínica)" : c.clinica}
+Valora la exactitud de lo que explique solo frente a esa información. Si da datos clínicos que la contradicen, cuéntalo; si no se le mostró información clínica, no penalices que no la dé.
 Preocupación oculta del personaje: ${c.oculta}
 Profesional: ${state.role}. Nivel ${state.level}.
 Rol y límites: ${F.limits}
@@ -2907,6 +2932,8 @@ function scoreItems(list, keys) {
 
 /* ---------- Sesión ---------- */
 function addMsg(kind, text, extra) {
+  // En el móvil, los datos del caso se pliegan tras la primera intervención para dejar sitio a la cara (se pueden volver a abrir)
+  if (kind === "pro" && window.innerWidth <= 920 && $("factsBox") && $("factsBox").open && !$("factsBox").dataset.auto) { $("factsBox").open = false; $("factsBox").dataset.auto = "1"; }
   const d = document.createElement("div");
   d.className = "msg " + kind;
   if (kind === "patient" && isDuo()) {
@@ -3145,6 +3172,7 @@ function startSession() {
   $("hintCount").textContent = l.n === 3 ? "Sin pistas (nivel 3)" : "0 pistas";
   $("toast").classList.add("hidden");
   $("sTitle").textContent = c.title;
+  renderFacts(c);
   $("sMeta").textContent = `${c.family} · Nivel ${l.n} · ${state.alias}`;
   $("limit").textContent = `${l.minutes}:00`;
   $("timeMsg").textContent = ""; $("timebar").classList.remove("over");

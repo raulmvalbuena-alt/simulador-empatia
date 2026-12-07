@@ -304,6 +304,21 @@ CASES.push(
 CASES[0].gender = "m"; CASES[1].gender = "f";
 
 const CARE_ITEMS = ["Hacerme sentir cómodo/a", "Dejarme contar mi historia", "Escucharme de verdad", "Interesarse por mí como persona", "Entender del todo mis preocupaciones", "Mostrar cuidado y compasión", "Ser positivo/a", "Explicar las cosas con claridad", "Ayudarme a sentir que tengo cierto control", "Hacer un plan de acción conmigo"];
+// Lo que el profesional sabe del caso (lo mismo que el evaluador da por conocido)
+function factsFor(c) {
+  const k = roleKind();
+  if (k === "adm") return { info: "", note: "Desde Admisión no tienes acceso a la historia clínica: puedes informar del circuito, los tiempos y a quién acudir." };
+  return { info: c.clinica || "", note: k === "enf" ? "Explica lo que corresponde a Enfermería; el diagnóstico lo comunica el médico." : "" };
+}
+function renderFacts(c) {
+  const box = $("factsBox"); if (!box) return;
+  const f = factsFor(c);
+  $("factsBody").innerHTML = `<div>${esc(c.descr || "")}</div>` +
+    (f.info ? `<div><b>Lo que consta en la historia:</b> ${esc(f.info)}</div>` : "") +
+    (f.note ? `<div class="muted">${esc(f.note)}</div>` : "") +
+    `<div class="muted">Preséntate como lo harías en la realidad (puedes inventarte un nombre).</div>`;
+  box.open = true; delete box.dataset.auto;
+}
 function roleKind() {
   const r = state.role || ($("role") ? $("role").value : "");
   return /admisi/i.test(r) ? "adm" : /enfermer/i.test(r) ? "enf" : "med";
@@ -400,7 +415,9 @@ function evalPrompt() {
   const F = frameworkFor(), block = F.items;
   return `Eres evaluador experto en comunicación clínica. Puntúa esta simulación formativa de ${c.ambito || "Urgencias"}.
 
-Caso: ${c.title}. ${c.situacion} Información y opciones del caso (lo que corresponda según el rol del profesional): ${c.clinica}
+Caso: ${c.title}. ${c.situacion}
+Información clínica que se mostró al profesional antes de empezar: ${roleKind() === "adm" ? "ninguna (Admisión no tiene acceso a la historia clínica)" : c.clinica}
+Valora la exactitud de lo que explique solo frente a esa información. Si da datos clínicos que la contradicen, cuéntalo; si no se le mostró información clínica, no penalices que no la dé.
 Preocupación oculta del personaje: ${c.oculta}
 Profesional: ${state.role}. Nivel ${state.level}.
 Rol y límites: ${F.limits}

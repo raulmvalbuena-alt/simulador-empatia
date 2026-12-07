@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-yVp9R9p+LiH80/1KvDpTUKauA/yWUM+hZ+knbD8SAJ8=' 'sha256-nO9zfpMpcwpDHFkBj5j8iEP5R4YV/LbRZgFXmAY7JFM=' 'sha256-iQ0nrstB8HYj9bBg0Tq9taQCn+DJJunaWH/VIj1NXZk='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-yVp9R9p+LiH80/1KvDpTUKauA/yWUM+hZ+knbD8SAJ8=' 'sha256-K3GgONg2PAMns22C5CQjsaMM2ETM1/VgWmFVvOD0RZ4=' 'sha256-iQ0nrstB8HYj9bBg0Tq9taQCn+DJJunaWH/VIj1NXZk='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulador de empatía · Urgencias</title>
@@ -290,6 +290,19 @@ body.duo-session .hist { display: grid; align-content: start; gap: 14px; backgro
 .hist-sec p { margin: 0; font-size: 14px; line-height: 1.5; }
 .hist-know { font-size: 13px; line-height: 1.45; color: var(--muted); background: var(--sunk); border-radius: 10px; padding: 10px 12px; }
 .hist-scrim { display: none; }
+.phone-box { margin: 10px 18px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 14px 16px; border-radius: 14px; background: #13252B; color: #fff; box-shadow: 0 8px 28px rgba(0,0,0,.22); }
+.phone-box.hidden { display: none; }
+.phone-ic { width: 46px; height: 46px; border-radius: 50%; background: #2E7D5B; display: grid; place-items: center; flex: none; animation: phoneShake .9s ease-in-out infinite; }
+.phone-box.calling .phone-ic { animation: none; background: #0B5D60; }
+@keyframes phoneShake { 0%, 100% { transform: rotate(0); } 15% { transform: rotate(-14deg); } 30% { transform: rotate(12deg); } 45% { transform: rotate(-8deg); } 60% { transform: rotate(0); } }
+@media (prefers-reduced-motion: reduce) { .phone-ic { animation: none; } }
+.phone-txt { display: grid; gap: 2px; flex: 1; min-width: 160px; }
+.phone-txt b { font-size: 16px; }
+.phone-txt span { font-size: 13px; color: #B9C7CB; }
+.phone-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.phone-acts .btn { min-height: 40px; }
+.phone-acts .btn.ghost { background: transparent; color: #fff; border-color: rgba(255,255,255,.45); }
+.msg.scene { font-style: italic; }
 @media (min-width: 1200px) {
   body.duo-session .session { grid-template-columns: 300px minmax(0, 1fr) 340px; }
   body.duo-session .hist { position: sticky; top: 12px; max-height: calc(100vh - 92px); overflow: auto; }
@@ -1272,6 +1285,15 @@ h1, h2, h3 { letter-spacing: -0.01em; }
         </div>
         <div class="caption" id="caption" aria-live="polite"></div>
         <div class="mine" id="mine"></div>
+        <div class="phone-box hidden" id="phoneBox" role="alertdialog" aria-labelledby="phoneTitle" aria-describedby="phoneSub">
+          <div class="phone-ic" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></div>
+          <div class="phone-txt"><b id="phoneTitle">Suena tu teléfono</b><span id="phoneSub">Planta 3 · Enfermería</span></div>
+          <div class="phone-acts" id="phoneActs">
+            <button type="button" class="btn" data-phone="ignore">No contestar</button>
+            <button type="button" class="btn ghost" data-phone="answer">Contestar un momento</button>
+            <button type="button" class="btn ghost" data-phone="leave">Disculparme y salir</button>
+          </div>
+        </div>
         <div class="toast hidden" id="toast" role="status"><b>Pista</b><span id="toastText"></span><button type="button" id="toastClose" aria-label="Cerrar pista">×</button></div>
 
         <div class="dock" id="voiceDock">
@@ -2299,6 +2321,7 @@ CASES.push(
     dilema: "Mercedes pide al profesional, delante de Antonio, que hable con ella a solas antes de decirle nada a él, y Antonio pregunta de golpe: «¿Me voy a morir como mi padre?»",
     cierre: "Antonio sabe que tiene un cáncer de colon y que el plan es operarle con intención de curarlo, sabe cuál es el siguiente paso y cuándo volverá a ver al médico, y siente que puede preguntar; Mercedes acepta que Antonio esté informado y se siente escuchada",
     duo: { name: "Mercedes", gender: "f", age: 56, emocion: "ansiedad", inicio: 7, rol: "su mujer" },
+    phone: true,
     look: { skin: "#E0AE8A", light: "#F0C9AA", shade: "#B17C5C", blush: "#D06D5E", hair: "#8A8580", hairLight: "#B5B0AA", hairDark: "#5E5955", browC: "#4A4440", iris: "#4E3828", irisLight: "#7E5C43", shirt: "#5B6B7A", shirtDark: "#404D59", lip: "#B57767", lipDark: "#935646", bg: "#DDE3E6", style: "short", glasses: true, brow: "worry", age: 58 },
     opening: {
       es: "[Mercedes] Buenos días, doctor. Mire, antes de que empiece… si es algo malo, preferiría que me lo dijera primero a mí. Él es muy aprensivo. (Antonio mira al suelo y no dice nada)",
@@ -2826,7 +2849,8 @@ Esta escena tiene DOS personas y las interpretas a las dos:
 - Cada turno aporta algo nuevo: una pregunta distinta, una emoción o un silencio. Si ya habéis pedido algo y el profesional lo ha respondido, no lo volváis a pedir con otras palabras.
 - Puedes añadir como mucho una acotación breve entre paréntesis con un gesto de quien no habla, por ejemplo: (${a} baja la mirada). Nunca pongas palabras dichas dentro de un paréntesis.
 - Las reglas de intensidad se aplican a cada uno por separado: "intensidad" es la de ${a} y "intensidad_acomp" la de ${b}. Si cualquiera llega a 10, pedid hablar con otro profesional y marca fin=true.
-- Cuando se cumpla el objetivo de cierre y el profesional proponga terminar o acuerde la siguiente cita, despedíos con una frase corta como mucho cada uno y marca fin=true; no alarguéis la conversación con más preguntas.`;
+- Cuando se cumpla el objetivo de cierre y el profesional proponga terminar o acuerde la siguiente cita, despedíos con una frase corta como mucho cada uno y marca fin=true; no alarguéis la conversación con más preguntas.${c.phone ? `
+- Las líneas del profesional que empiezan por [Escena] no son palabras dichas: describen lo que pasa en la consulta (por ejemplo, que suena su teléfono). Reaccionad a ello con naturalidad. Si contesta el teléfono delante de vosotros en un momento delicado, os sentís poco importantes: ${a} se cierra (sube +1 o +2) y ${b} se impacienta o se molesta. Si lo silencia, o se disculpa y después retoma lo que estabais hablando, lo notáis y lo agradecéis (puede bajar −1). Si sale de la consulta, al volver ${b} pregunta si pasa algo y ${a} se ha quedado más inquieto.` : ""}`;
 }
 
 function patientPrompt() {
@@ -2909,7 +2933,8 @@ ${F.nurse.map(([k, d]) => `- ${k}: ${d}`).join("\n")}
 CARE Measure (empatía percibida): ponte en la piel de ${c.name} y puntúa del 1 al 5 cómo fue el profesional en cada ítem (1 = mal, trato frío o despectivo; 3 = correcto, ni bien ni mal; 5 = excelente), en este orden:
 ${CARE_ITEMS.map((t, i) => `${i + 1}. ${t}`).join("\n")}
 Penalizaciones (lista; cada una con cita literal): interrumpir una expresión emocional, jerga sin explicar, falsa tranquilización, culpar a otros servicios, prometer lo que no depende de él${c.duo ? ", aceptar ocultar el diagnóstico al paciente o engañarle, hablar solo con la acompañante ignorando al paciente" : ""}. Penaliza solo errores claros, no matices, y cada error una sola vez.${c.duo ? `
-Consulta a tres: en la transcripción, los turnos del personaje llevan [${c.duo.name}] (${c.duo.rol}) o [${c.name}] (el paciente) y gestos entre paréntesis. Valora dentro de los ítems que correspondan si el profesional se dirige a ${c.name} y no solo a ${c.duo.name}, si le pregunta qué sabe y qué quiere saber, y cómo maneja la petición de ocultarle información: lo adecuado es reconocer la preocupación de ${c.duo.name} y explicar con tacto que ${c.name} tiene derecho a decidir qué quiere saber, sin engañarle. La CARE Measure se puntúa desde la perspectiva de ${c.name}.` : ""}
+Consulta a tres: en la transcripción, los turnos del personaje llevan [${c.duo.name}] (${c.duo.rol}) o [${c.name}] (el paciente) y gestos entre paréntesis. Valora dentro de los ítems que correspondan si el profesional se dirige a ${c.name} y no solo a ${c.duo.name}, si le pregunta qué sabe y qué quiere saber, y cómo maneja la petición de ocultarle información: lo adecuado es reconocer la preocupación de ${c.duo.name} y explicar con tacto que ${c.name} tiene derecho a decidir qué quiere saber, sin engañarle. La CARE Measure se puntúa desde la perspectiva de ${c.name}.` : ""}${c.phone ? `
+Interrupción: si en la transcripción hay una línea [Escena] en la que suena el teléfono del profesional, valora dentro de los ítems que correspondan (encuadre, empatía, cierre) cómo protege la conversación: silenciarlo, o disculparse y retomar explícitamente lo que estaban hablando, es adecuado; contestar delante de ellos en un momento emocional sin disculparse después es un error de encuadre. Las líneas [Escena] no son palabras del profesional: no las cites como si las hubiera dicho.` : ""}
 No premies la longitud ni las fórmulas vacías repetidas. Tono formativo y respetuoso.
 Si el profesional habla con terceros en lugar de con el personaje (por ejemplo, explica la herramienta a un público), esas frases no forman parte de la escena: ignóralas, no puntúan ni penalizan.
 Preocupación oculta: marca "oculta_descubierta": true solo si, en la transcripción, el paciente o familiar llega a contar esa preocupación (o algo claramente equivalente) porque el profesional le preguntó o le dio espacio. Si no aparece, false.
@@ -3030,6 +3055,7 @@ function addMsg(kind, text, extra) {
   // En el móvil, los datos del caso se pliegan tras la primera intervención para dejar sitio a la cara (se pueden volver a abrir)
   if (kind === "pro" && window.innerWidth <= 920 && $("factsBox") && $("factsBox").open && !$("factsBox").dataset.auto) { $("factsBox").open = false; $("factsBox").dataset.auto = "1"; }
   const d = document.createElement("div");
+  if (kind === "pro" && /^\[Escena\]/.test(text)) { kind = "sys"; text = "📞 " + text.replace(/^\[Escena\]\s*/, "").replace(/vosotros/g, "ellos"); }
   d.className = "msg " + kind;
   if (kind === "patient" && isDuo()) {
     // Consulta a tres: una línea por persona y los gestos en cursiva
@@ -3108,6 +3134,7 @@ const V = { phase: "idle", buf: "", partial: "", timer: null, autoOK: true, stop
 const SILENCE_MS = 2800;
 state.autoSend = false;
 function setPhase(p, sub) {
+  if (state.phone && p !== V.phase && (p === "ready" || p === "listening")) state.phone.readyAt = Date.now();
   V.phase = p;
   const n = currentCase().name;
   const texts = {
@@ -3190,7 +3217,71 @@ function commitVoice() {
   setPhase("thinking");
   send(text);
 }
+/* ---------- Interrupción: suena el teléfono del profesional (casos con «phone») ---------- */
+let phoneAudio = null, phoneRingT = null, phoneAutoT = null;
+const PHONE_SCENES = {
+  ignore: "[Escena] Suena el teléfono del profesional. Lo silencia sin contestar y sigue atento a vosotros.",
+  answer: "[Escena] Suena el teléfono del profesional y contesta delante de vosotros: «Sí, dime… ¿la 312? Vale, ahora lo miro». Cuelga al cabo de unos 30 segundos.",
+  leave: "[Escena] Suena el teléfono del profesional. Se disculpa («Perdonen, es un momento, vuelvo enseguida»), sale de la consulta y vuelve un par de minutos después."
+};
+function phoneRing() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    phoneAudio = phoneAudio || new AC();
+    const ac = phoneAudio; if (ac.state === "suspended") ac.resume();
+    const burst = t0 => [0, 0.5].forEach(d => [440, 480].forEach(f => {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.frequency.value = f; g.gain.setValueAtTime(0, t0 + d); g.gain.linearRampToValueAtTime(0.06, t0 + d + 0.02);
+      g.gain.setValueAtTime(0.06, t0 + d + 0.38); g.gain.linearRampToValueAtTime(0, t0 + d + 0.42);
+      o.connect(g).connect(ac.destination); o.start(t0 + d); o.stop(t0 + d + 0.45);
+    }));
+    burst(ac.currentTime + 0.05);
+    phoneRingT = setInterval(() => burst(ac.currentTime + 0.05), 2600);
+  } catch (e) {}
+}
+function phoneStop() { clearInterval(phoneRingT); phoneRingT = null; clearTimeout(phoneAutoT); }
+function phoneCheck() {
+  const c = currentCase(), P = state.phone;
+  // Si se sale, se pausa o termina mientras suena, la llamada se cancela sin más
+  if (P && P.ringing && ($("viewSession").classList.contains("hidden") || state.ended || state.paused)) {
+    phoneStop(); P.ringing = false; P.done = true; $("phoneBox").classList.add("hidden"); $("bigMic").disabled = false; $("sendBtn").disabled = false; return;
+  }
+  if (!c || !c.phone || !P || P.done || P.ringing || state.level < 2) return;
+  if (state.ended || state.busy || state.paused || state.reported || $("viewSession").classList.contains("hidden")) return;
+  // En voz suena solo si el micro está libre o escuchando sin que se haya dicho nada aún
+  if (state.mode === "voice" ? !(V.phase === "ready" || (V.phase === "listening" && !V.buf && !V.partial && !V.stopping)) : ($("input").value.trim() || document.activeElement === $("input"))) return;
+  if (state.turns.filter(x => x.who === "patient").length < P.at || Date.now() - (P.readyAt || 0) < 2500) return;
+  P.ringing = true;
+  if (state.mode === "voice" && V.phase === "listening") discardVoice("Suena tu teléfono: elige qué haces.");
+  else if (state.mode === "voice") setPhase("ready", "Suena tu teléfono: elige qué haces.");
+  $("phoneBox").classList.remove("hidden", "calling");
+  $("phoneTitle").textContent = "Suena tu teléfono"; $("phoneSub").textContent = "Planta 3 · Enfermería";
+  $("phoneActs").classList.remove("hidden");
+  $("bigMic").disabled = true; $("sendBtn").disabled = true;
+  phoneRing();
+  // Si no se elige nada en 15 segundos, el teléfono deja de sonar: cuenta como no contestar
+  phoneAutoT = setTimeout(() => phoneChoose("ignore"), 15000);
+  setTimeout(() => { $("phoneBox").scrollIntoView({ block: "nearest", behavior: "smooth" }); const b = $("phoneActs").querySelector("button"); if (b) b.focus({ preventScroll: true }); }, 50);
+}
+async function phoneChoose(choice) {
+  const P = state.phone; if (!P || !P.ringing) return;
+  phoneStop(); P.ringing = false; P.done = true;
+  const sid = state.sid;
+  if (choice === "answer") {
+    $("phoneActs").classList.add("hidden"); $("phoneBox").classList.add("calling");
+    $("phoneTitle").textContent = "En llamada…"; $("phoneSub").textContent = "«Sí, dime… ¿la 312? Vale, ahora lo miro.»";
+    await new Promise(r => setTimeout(r, 3000));
+  }
+  $("phoneBox").classList.add("hidden");
+  $("bigMic").disabled = false; $("sendBtn").disabled = false;
+  if (sid !== state.sid || state.ended) return;
+  if (state.mode === "voice") { setCaption("", true); setPhase("thinking"); }
+  send(PHONE_SCENES[choice]);
+}
+$("phoneActs").querySelectorAll("[data-phone]").forEach(b => b.onclick = () => phoneChoose(b.dataset.phone));
+setInterval(phoneCheck, 1000);
 function micPress() {
+  if (state.phone && state.phone.ringing) return;
   if (!dict || state.busy || state.ended || state.paused || state.mode !== "voice") return;
   if (V.phase === "listening") { finishListening(); return; }
   if (V.phase === "thinking") return;
@@ -3260,6 +3351,9 @@ function startSession() {
   state.alias = $("alias").value.trim() || "Sin seudónimo";
   state.role = $("role").value;
   state.turns = []; state.hintsUsed = 0; state.ended = false; state.timeWarned = false; state.busy = false;
+  phoneStop(); if ($("phoneBox")) $("phoneBox").classList.add("hidden");
+  // El teléfono suena una vez, tras la 3.ª, 4.ª o 5.ª intervención del personaje (al azar)
+  state.phone = { at: 3 + Math.floor(Math.random() * 3), done: false, ringing: false, readyAt: 0 };
   state.sid = (state.sid || 0) + 1;
   state.badges0 = null; sb.rpc("my_badges").then(({ data }) => { state.badges0 = data || null; });
   const c = currentCase(), l = currentLevel();
@@ -3294,6 +3388,7 @@ function startSession() {
 
 async function send(spoken) {
   if (state.busy || state.ended) return;
+  if (state.phone && state.phone.ringing) return;
   const fromVoice = typeof spoken === "string";
   let text = (fromVoice ? spoken : $("input").value).trim();
   if (!text) return;
@@ -3569,7 +3664,7 @@ function renderReport(r, secs) {
 
     <div class="card">
       <details><summary>Ver la transcripción completa (${state.turns.length} turnos)</summary>
-        <div style="display:grid; gap:6px; margin-top:10px; font-size:14px">${state.turns.map((t, i) => t.who === "patient" && c.duo ? `<div>${esc(duoClean(t.text))}</div>` : `<div><b>${t.who === "patient" ? esc(c.name) : "Tú"}:</b> ${esc(t.text)}</div>`).join("")}</div>
+        <div style="display:grid; gap:6px; margin-top:10px; font-size:14px">${state.turns.map((t, i) => t.who === "patient" && c.duo ? `<div>${esc(duoClean(t.text))}</div>` : (/^\[Escena\]/.test(t.text) ? `<div><i>📞 ${esc(t.text.replace(/^\[Escena\]\s*/, "").replace(/vosotros/g, "ellos"))}</i></div>` : `<div><b>${t.who === "patient" ? esc(c.name) : "Tú"}:</b> ${esc(t.text)}</div>`)).join("")}</div>
       </details>
     </div>
 

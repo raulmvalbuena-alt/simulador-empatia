@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-yVp9R9p+LiH80/1KvDpTUKauA/yWUM+hZ+knbD8SAJ8=' 'sha256-gsjjUoNOhd+Pi0WbodTkiTxEBsvyHKjJfsK/DpJ5XRE=' 'sha256-iQ0nrstB8HYj9bBg0Tq9taQCn+DJJunaWH/VIj1NXZk='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-yVp9R9p+LiH80/1KvDpTUKauA/yWUM+hZ+knbD8SAJ8=' 'sha256-cNphIWH5Ni8qcHetHpZRh0X3KOyQbfGeoX9j7TTqMAU=' 'sha256-rrDQTxSNWL/lKO58Gc3VtqFry5vizsmNo9vebwpaxBE='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulador de empatía · Urgencias</title>
@@ -288,6 +288,17 @@ body.duo-session .hist { display: grid; align-content: start; gap: 14px; backgro
 .hist-sec { display: grid; gap: 3px; }
 .hist-sec h3 { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
 .hist-sec p { margin: 0; font-size: 14px; line-height: 1.5; }
+.brief-bg { position: fixed; inset: 0; z-index: 60; background: rgba(19,37,43,.55); display: grid; place-items: center; padding: 16px; }
+.brief-bg.hidden { display: none; }
+.brief { background: var(--surface); color: var(--ink); border-radius: 18px; width: min(620px, 100%); max-height: calc(100dvh - 32px); display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+.brief-head { padding: 20px 22px 6px; }
+.brief-head .eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+.brief-head h2 { margin: 4px 0 0; font-size: 21px; }
+.brief-body { padding: 10px 22px 14px; overflow: auto; display: grid; gap: 14px; }
+.brief-body .hist-sec p { font-size: 15px; }
+.brief-foot { padding: 14px 22px 20px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; align-items: center; }
+.brief-foot .muted { flex: 1 1 100%; font-size: 13px; }
+@media (max-width: 560px) { .brief-bg { padding: 0; } .brief { border-radius: 0; height: 100dvh; max-height: none; } #briefGo { flex: 1; } }
 .hist-know { font-size: 13px; line-height: 1.45; color: var(--muted); background: var(--sunk); border-radius: 10px; padding: 10px 12px; }
 .hist-scrim { display: none; }
 .phone-box { margin: 10px 18px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 14px 16px; border-radius: 14px; background: #13252B; color: #fff; box-shadow: 0 8px 28px rgba(0,0,0,.22); }
@@ -1242,6 +1253,17 @@ h1, h2, h3 { letter-spacing: -0.01em; }
 
   <!-- SESIÓN -->
   <div class="notice hidden" id="notice" role="status" aria-live="polite"><span id="noticeText"></span><button type="button" class="btn small" id="noticeGo">Ver en Mis sesiones</button><button type="button" class="notice-x" id="noticeClose" aria-label="Cerrar aviso">×</button></div>
+  <div class="brief-bg hidden" id="briefBg">
+    <div class="brief" role="dialog" aria-modal="true" aria-labelledby="briefTitle">
+      <div class="brief-head"><div class="eyebrow">Antes de entrar · lee la historia</div><h2 id="briefTitle"></h2></div>
+      <div class="brief-body" id="briefBody"></div>
+      <div class="brief-foot">
+        <span class="muted">Tómate el tiempo que necesites: el reloj empieza cuando les hagas pasar.</span>
+        <button type="button" class="btn ghost" id="briefBack">Volver</button>
+        <button type="button" class="btn" id="briefGo"></button>
+      </div>
+    </div>
+  </div>
   <section id="viewSession" class="hidden">
     <div class="session" id="sessionGrid">
       <aside class="hist" id="histPanel" aria-label="Historia clínica">
@@ -2357,10 +2379,27 @@ function renderHist(c) {
   closeHist();
   if (!c.duo || !h) return;
   $("histLineText").innerHTML = h.line;
-  $("histBody").innerHTML = `<div class="hist-who">${esc(h.who)}<span>${esc(h.with)}</span></div>`
+  $("histBody").innerHTML = histHTML(h);
+}
+function histHTML(h) {
+  return `<div class="hist-who">${esc(h.who)}<span>${esc(h.with)}</span></div>`
     + h.secs.map(([k, v]) => `<div class="hist-sec"><h3>${esc(k)}</h3><p>${esc(v)}</p></div>`).join("")
     + `<div class="hist-know">${esc(h.know)}</div><div class="muted" style="font-size:13px">Preséntate como lo harías en la realidad (puedes inventarte un nombre).</div>`;
 }
+/* Casos con historia: primero se lee el caso y después se hace pasar a los personajes (el reloj empieza entonces) */
+function openBrief(c) {
+  const h = CASE_HIST[c.id];
+  $("briefTitle").textContent = c.title;
+  $("briefBody").innerHTML = histHTML(h);
+  $("briefGo").textContent = c.duo ? `Hacer pasar a ${c.name} y ${c.duo.name}` : `Hacer pasar a ${c.name}`;
+  $("briefBg").classList.remove("hidden"); document.body.style.overflow = "hidden";
+  $("briefBody").scrollTop = 0;
+  setTimeout(() => $("briefGo").focus({ preventScroll: true }), 50);
+}
+function closeBrief() { $("briefBg").classList.add("hidden"); document.body.style.overflow = ""; }
+$("briefBack").onclick = () => { closeBrief(); $("startBtn").focus({ preventScroll: true }); };
+$("briefGo").onclick = () => { closeBrief(); window.startSession(); };
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("briefBg").classList.contains("hidden")) $("briefBack").click(); });
 function openHist() { $("histPanel").classList.add("open"); $("histScrim").classList.add("open"); $("histLine").setAttribute("aria-expanded", "true"); $("histClose").focus(); }
 function closeHist() { $("histPanel").classList.remove("open"); $("histScrim").classList.remove("open"); $("histLine").setAttribute("aria-expanded", "false"); }
 $("histLine").onclick = openHist;
@@ -4114,7 +4153,11 @@ window.startSession = function () {
     state.dbId = data.id;
   });
 };
-$("startBtn").onclick = () => window.startSession();
+$("startBtn").onclick = () => {
+  const c = currentCase();
+  if (c && CASE_HIST[c.id] && !pilotClosed()) { closeSheet(); openBrief(c); }
+  else window.startSession();
+};
 // Altura real de la barra del micro (fija abajo en el móvil), para reservar su espacio
 try { new ResizeObserver(() => document.documentElement.style.setProperty("--dock-h", $("voiceDock").offsetHeight + "px")).observe($("voiceDock")); } catch (e) {}
 // Gráfico de evolución: se abre mostrando las sesiones más recientes (a la derecha)

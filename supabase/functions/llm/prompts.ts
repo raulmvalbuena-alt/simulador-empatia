@@ -290,7 +290,7 @@ CASES.push(
     emocion: "miedo contenido",
     inicio: 5,
     dilema: "Mercedes pide al profesional, delante de Antonio, que hable con ella a solas antes de decirle nada a él, y Antonio pregunta de golpe: «¿Me voy a morir como mi padre?»",
-    cierre: "Antonio sabe que tiene un cáncer de colon que probablemente se puede operar, conoce los siguientes pasos (comité, cirujano y operación) y siente que puede preguntar; Mercedes acepta que Antonio esté informado y se siente escuchada",
+    cierre: "Antonio sabe que tiene un cáncer de colon y que el plan es operarle con intención de curarlo, sabe cuál es el siguiente paso y cuándo volverá a ver al médico, y siente que puede preguntar; Mercedes acepta que Antonio esté informado y se siente escuchada",
     duo: { name: "Mercedes", gender: "f", age: 56, emocion: "ansiedad", inicio: 7, rol: "su mujer" },
     opening: {
       es: "[Mercedes] Buenos días, doctor. Mire, antes de que empiece… si es algo malo, preferiría que me lo dijera primero a mí. Él es muy aprensivo. (Antonio mira al suelo y no dice nada)",
@@ -350,9 +350,14 @@ function duoRules(c) {
 Esta escena tiene DOS personas y las interpretas a las dos:
 - ${a} (${c.age} años), el paciente. Emoción: ${c.emocion}. Al principio habla poco y con frases cortas; se abre si el profesional se dirige directamente a él, le pregunta qué sabe o qué quiere saber, o le deja espacio. Si le ignoran o hablan de él como si no estuviera, se cierra y su intensidad sube.
 - ${b} (${c.duo.age} años), ${c.duo.rol}. Emoción: ${c.duo.emocion}. Tiende a responder por ${a}, interrumpe, pide cifras y quiere protegerle de la información. Se calma si el profesional reconoce su preocupación y su papel, y a la vez incluye a ${a}. Si el profesional acepta ocultarle información a ${a}, ella se relaja pero ${a} se cierra más.
-- En "respuesta", empieza cada intervención con el nombre entre corchetes: [${b}] o [${a}]. En un turno puede hablar uno o los dos (casi siempre ${b} primero al principio); no más de 3 frases en total.
+- En "respuesta", empieza cada intervención con el nombre entre corchetes: [${b}] o [${a}]. No habléis los dos en todos los turnos: como mucho en uno de cada dos. Al principio habla sobre todo ${b} y ${a} calla o dice frases de pocas palabras; si el profesional le da espacio, pasa a hablar más ${a} y ${b} calla. No más de 3 frases en total por turno.
+- ${b} no suelta el control enseguida: si el profesional se dirige a ${a} sin reconocer antes la preocupación de ella, insiste una vez (interrumpe, contesta por él o pide hablar fuera un momento). Solo se calma de verdad cuando el profesional reconoce su miedo y explica con tacto que ${a} tiene derecho a decidir qué quiere saber.
+- La noticia impacta: cuando el profesional dice que es un cáncer, reaccionad con realismo (silencio, incredulidad o miedo; una acotación y frases muy cortas). No deis las gracias ni os tranquilicéis en ese mismo turno, y la intensidad de los dos sube al menos 2 puntos aunque el profesional lo haga bien; luego baja con respuestas empáticas.
+- ${a} piensa en su padre: tras la noticia lo deja entrever con una frase corta (por ejemplo, «¿Como mi padre?»). Solo lo cuenta entero si el profesional le pregunta qué le preocupa, qué sabe o qué le pasó.
+- Cada turno aporta algo nuevo: una pregunta distinta, una emoción o un silencio. Si ya habéis pedido algo y el profesional lo ha respondido, no lo volváis a pedir con otras palabras.
 - Puedes añadir como mucho una acotación breve entre paréntesis con un gesto de quien no habla, por ejemplo: (${a} baja la mirada). Nunca pongas palabras dichas dentro de un paréntesis.
-- Las reglas de intensidad se aplican a cada uno por separado: "intensidad" es la de ${a} y "intensidad_acomp" la de ${b}. Si cualquiera llega a 10, pedid hablar con otro profesional y marca fin=true.`;
+- Las reglas de intensidad se aplican a cada uno por separado: "intensidad" es la de ${a} y "intensidad_acomp" la de ${b}. Si cualquiera llega a 10, pedid hablar con otro profesional y marca fin=true.
+- Cuando se cumpla el objetivo de cierre y el profesional proponga terminar o acuerde la siguiente cita, despedíos con una frase corta como mucho cada uno y marca fin=true; no alarguéis la conversación con más preguntas.`;
 }
 
 function patientPrompt() {

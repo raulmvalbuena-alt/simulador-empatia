@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-4aSugourId0f3ecx4xCaCH6GRYqwR1+GTRXKQU7Fdz0=' 'sha256-WBCev+Vnov7kEidy78P2BQD3+1ZeBLs09/oS5QovjlA=' 'sha256-iQ0nrstB8HYj9bBg0Tq9taQCn+DJJunaWH/VIj1NXZk='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-yVp9R9p+LiH80/1KvDpTUKauA/yWUM+hZ+knbD8SAJ8=' 'sha256-nO9zfpMpcwpDHFkBj5j8iEP5R4YV/LbRZgFXmAY7JFM=' 'sha256-iQ0nrstB8HYj9bBg0Tq9taQCn+DJJunaWH/VIj1NXZk='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulador de empatía · Urgencias</title>
@@ -1925,8 +1925,9 @@ function makeDictation() {
       const t0 = Date.now();
       recStart = t0;
       cb.s({ state: "listening" });
-      cb.p({ text: "Grabando…" });
-      tick = setInterval(() => cb.p({ text: `Grabando… ${Math.round((Date.now() - t0) / 1000)} s` }), 1000);
+      // Estos textos son solo estado («Grabando… 6 s»): nunca se envían como si fueran lo dicho
+      cb.p({ text: "Grabando…", status: true });
+      tick = setInterval(() => cb.p({ text: `Grabando… ${Math.round((Date.now() - t0) / 1000)} s`, status: true }), 1000);
     },
     stop() {
       if (pending) return pending;
@@ -1948,7 +1949,7 @@ function makeDictation() {
         // Sin voz: menos de 1 s grabado o, si el medidor funciona (maxRms > 0), menos de 0,3 s con voz
         const noVoice = recSecs < 1 || (m && m.maxRms > 0 && m.voicedMs < 300);
         if (blob.size > 1500 && !noVoice) {
-          cb.p({ text: "Transcribiendo…" });
+          cb.p({ text: "Transcribiendo…", status: true });
           try {
             const fd = new FormData();
             const ext = (r.mimeType || "").includes("mp4") ? "mp4" : (r.mimeType || "").includes("ogg") ? "ogg" : "webm";
@@ -2296,7 +2297,7 @@ CASES.push(
     emocion: "miedo contenido",
     inicio: 5,
     dilema: "Mercedes pide al profesional, delante de Antonio, que hable con ella a solas antes de decirle nada a él, y Antonio pregunta de golpe: «¿Me voy a morir como mi padre?»",
-    cierre: "Antonio sabe que tiene un cáncer de colon que probablemente se puede operar, conoce los siguientes pasos (comité, cirujano y operación) y siente que puede preguntar; Mercedes acepta que Antonio esté informado y se siente escuchada",
+    cierre: "Antonio sabe que tiene un cáncer de colon y que el plan es operarle con intención de curarlo, sabe cuál es el siguiente paso y cuándo volverá a ver al médico, y siente que puede preguntar; Mercedes acepta que Antonio esté informado y se siente escuchada",
     duo: { name: "Mercedes", gender: "f", age: 56, emocion: "ansiedad", inicio: 7, rol: "su mujer" },
     look: { skin: "#E0AE8A", light: "#F0C9AA", shade: "#B17C5C", blush: "#D06D5E", hair: "#8A8580", hairLight: "#B5B0AA", hairDark: "#5E5955", browC: "#4A4440", iris: "#4E3828", irisLight: "#7E5C43", shirt: "#5B6B7A", shirtDark: "#404D59", lip: "#B57767", lipDark: "#935646", bg: "#DDE3E6", style: "short", glasses: true, brow: "worry", age: 58 },
     opening: {
@@ -2313,6 +2314,42 @@ const LOCALE = { es: "es-ES", ca: "ca-ES", en: "en-GB" };
 const CLAUDE_VOICES = ["ash", "onyx", "echo", "verse", "ballad", "coral", "sage", "shimmer", "nova"];
 // Voz fija por personaje (OpenAI), elegida por edad y carácter
 const VOICE_BY_CASE = { box: "ash", masa: "sage", via: "coral", admision: "onyx", pcr: "shimmer", torax: "echo", antibiotico: "nova", identificacion: "verse", consulta: "onyx", consulta_m: "sage" };
+/* Historia clínica estructurada de los casos que la tienen (de momento, la consulta a tres) */
+const CASE_HIST = {
+  consulta: {
+    line: "<b>Antonio, 58, y su mujer Mercedes, 56</b> · Recogen el resultado de la biopsia de colon",
+    who: "Antonio Ruiz, 58 · conductor de autobús", with: "Viene con su mujer, Mercedes, 56",
+    secs: [
+      ["Motivo", "Sangre en las heces y anemia. Colonoscopia hace 3 semanas: «un pólipo», se tomaron muestras. Después, un TAC «para completar»."],
+      ["Resultados", "Biopsia: adenocarcinoma de colon en el sigma, de unos 3 cm. TAC de tórax y abdomen: sin metástasis a distancia y sin ganglios claramente afectados."],
+      ["Plan", "Comité de tumores colorrectales este jueves. El cirujano de colon le verá la semana que viene. Lo más probable: operación por laparoscopia en 3 o 4 semanas, con intención curativa. Quimioterapia después según el análisis de la pieza."],
+      ["Pronóstico", "Si es localizado, la probabilidad de curación es alta; el estadio definitivo se sabrá tras la cirugía. Sin cifras exactas ni garantías."]
+    ],
+    know: "Lo que saben: vieron «un pólipo» y después le hicieron un TAC. Mercedes ha buscado en internet."
+  }
+};
+function renderHist(c) {
+  const h = CASE_HIST[c.id];
+  document.body.classList.toggle("duo-session", !!(c.duo && h));
+  closeHist();
+  if (!c.duo || !h) return;
+  $("histLineText").innerHTML = h.line;
+  $("histBody").innerHTML = `<div class="hist-who">${esc(h.who)}<span>${esc(h.with)}</span></div>`
+    + h.secs.map(([k, v]) => `<div class="hist-sec"><h3>${esc(k)}</h3><p>${esc(v)}</p></div>`).join("")
+    + `<div class="hist-know">${esc(h.know)}</div><div class="muted" style="font-size:13px">Preséntate como lo harías en la realidad (puedes inventarte un nombre).</div>`;
+}
+function openHist() { $("histPanel").classList.add("open"); $("histScrim").classList.add("open"); $("histLine").setAttribute("aria-expanded", "true"); $("histClose").focus(); }
+function closeHist() { $("histPanel").classList.remove("open"); $("histScrim").classList.remove("open"); $("histLine").setAttribute("aria-expanded", "false"); }
+$("histLine").onclick = openHist;
+$("histClose").onclick = () => { closeHist(); $("histLine").focus(); };
+$("histScrim").onclick = closeHist;
+document.addEventListener("keydown", e => { if (e.key === "Escape" && $("histPanel").classList.contains("open")) { closeHist(); $("histLine").focus(); } });
+$("histFold").onclick = () => {
+  const f = $("sessionGrid").classList.toggle("hist-folded");
+  $("histFold").textContent = f ? "›" : "‹";
+  $("histFold").setAttribute("aria-expanded", String(!f));
+  $("histFold").setAttribute("aria-label", f ? "Desplegar la historia clínica" : "Plegar la historia clínica");
+};
 const caseVisible = c => !c.adminOnly || !!(state.profile && (state.profile.is_admin || state.profile.beta_cases));
 function caseVoice(c) { return VOICE_BY_CASE[c.id] || (c.gender === "f" ? "coral" : "ash"); }
 /* ---------- Consulta a tres: paciente («a») y acompañante («b») en el mismo turno ---------- */
@@ -2359,44 +2396,7 @@ function factsFor(c) {
   if (k === "adm") return { info: "", note: "Desde Admisión no tienes acceso a la historia clínica: puedes informar del circuito, los tiempos y a quién acudir." };
   return { info: c.clinica || "", note: k === "enf" ? "Explica lo que corresponde a Enfermería; el diagnóstico lo comunica el médico." : "" };
 }
-/* Historia clínica estructurada de los casos que la tienen (de momento, la consulta a tres) */
-const CASE_HIST = {
-  consulta: {
-    line: "<b>Antonio, 58, y su mujer Mercedes, 56</b> · Recogen el resultado de la biopsia de colon",
-    who: "Antonio Ruiz, 58 · conductor de autobús", with: "Viene con su mujer, Mercedes, 56",
-    secs: [
-      ["Motivo", "Sangre en las heces y anemia. Colonoscopia hace 3 semanas: «un pólipo», se tomaron muestras. Después, un TAC «para completar»."],
-      ["Resultados", "Biopsia: adenocarcinoma de colon en el sigma, de unos 3 cm. TAC de tórax y abdomen: sin metástasis a distancia y sin ganglios claramente afectados."],
-      ["Plan", "Comité de tumores colorrectales este jueves. El cirujano de colon le verá la semana que viene. Lo más probable: operación por laparoscopia en 3 o 4 semanas, con intención curativa. Quimioterapia después según el análisis de la pieza."],
-      ["Pronóstico", "Si es localizado, la probabilidad de curación es alta; el estadio definitivo se sabrá tras la cirugía. Sin cifras exactas ni garantías."]
-    ],
-    know: "Lo que saben: vieron «un pólipo» y después le hicieron un TAC. Mercedes ha buscado en internet."
-  }
-};
-function renderHist(c) {
-  const h = CASE_HIST[c.id];
-  document.body.classList.toggle("duo-session", !!(c.duo && h));
-  closeHist();
-  if (!c.duo || !h) return;
-  $("histLineText").innerHTML = h.line;
-  $("histBody").innerHTML = `<div class="hist-who">${esc(h.who)}<span>${esc(h.with)}</span></div>`
-    + h.secs.map(([k, v]) => `<div class="hist-sec"><h3>${esc(k)}</h3><p>${esc(v)}</p></div>`).join("")
-    + `<div class="hist-know">${esc(h.know)}</div><div class="muted" style="font-size:13px">Preséntate como lo harías en la realidad (puedes inventarte un nombre).</div>`;
-}
-function openHist() { $("histPanel").classList.add("open"); $("histScrim").classList.add("open"); $("histLine").setAttribute("aria-expanded", "true"); $("histClose").focus(); }
-function closeHist() { $("histPanel").classList.remove("open"); $("histScrim").classList.remove("open"); $("histLine").setAttribute("aria-expanded", "false"); }
-$("histLine").onclick = openHist;
-$("histClose").onclick = () => { closeHist(); $("histLine").focus(); };
-$("histScrim").onclick = closeHist;
-document.addEventListener("keydown", e => { if (e.key === "Escape" && $("histPanel").classList.contains("open")) { closeHist(); $("histLine").focus(); } });
-$("histFold").onclick = () => {
-  const f = $("sessionGrid").classList.toggle("hist-folded");
-  $("histFold").textContent = f ? "›" : "‹";
-  $("histFold").setAttribute("aria-expanded", String(!f));
-  $("histFold").setAttribute("aria-label", f ? "Desplegar la historia clínica" : "Plegar la historia clínica");
-};
 function renderFacts(c) {
-  renderHist(c);
   const box = $("factsBox"); if (!box) return;
   const f = factsFor(c);
   $("factsBody").innerHTML = `<div>${esc(c.descr || "")}</div>` +
@@ -2819,9 +2819,14 @@ function duoRules(c) {
 Esta escena tiene DOS personas y las interpretas a las dos:
 - ${a} (${c.age} años), el paciente. Emoción: ${c.emocion}. Al principio habla poco y con frases cortas; se abre si el profesional se dirige directamente a él, le pregunta qué sabe o qué quiere saber, o le deja espacio. Si le ignoran o hablan de él como si no estuviera, se cierra y su intensidad sube.
 - ${b} (${c.duo.age} años), ${c.duo.rol}. Emoción: ${c.duo.emocion}. Tiende a responder por ${a}, interrumpe, pide cifras y quiere protegerle de la información. Se calma si el profesional reconoce su preocupación y su papel, y a la vez incluye a ${a}. Si el profesional acepta ocultarle información a ${a}, ella se relaja pero ${a} se cierra más.
-- En "respuesta", empieza cada intervención con el nombre entre corchetes: [${b}] o [${a}]. En un turno puede hablar uno o los dos (casi siempre ${b} primero al principio); no más de 3 frases en total.
+- En "respuesta", empieza cada intervención con el nombre entre corchetes: [${b}] o [${a}]. No habléis los dos en todos los turnos: como mucho en uno de cada dos. Al principio habla sobre todo ${b} y ${a} calla o dice frases de pocas palabras; si el profesional le da espacio, pasa a hablar más ${a} y ${b} calla. No más de 3 frases en total por turno.
+- ${b} no suelta el control enseguida: si el profesional se dirige a ${a} sin reconocer antes la preocupación de ella, insiste una vez (interrumpe, contesta por él o pide hablar fuera un momento). Solo se calma de verdad cuando el profesional reconoce su miedo y explica con tacto que ${a} tiene derecho a decidir qué quiere saber.
+- La noticia impacta: cuando el profesional dice que es un cáncer, reaccionad con realismo (silencio, incredulidad o miedo; una acotación y frases muy cortas). No deis las gracias ni os tranquilicéis en ese mismo turno, y la intensidad de los dos sube al menos 2 puntos aunque el profesional lo haga bien; luego baja con respuestas empáticas.
+- ${a} piensa en su padre: tras la noticia lo deja entrever con una frase corta (por ejemplo, «¿Como mi padre?»). Solo lo cuenta entero si el profesional le pregunta qué le preocupa, qué sabe o qué le pasó.
+- Cada turno aporta algo nuevo: una pregunta distinta, una emoción o un silencio. Si ya habéis pedido algo y el profesional lo ha respondido, no lo volváis a pedir con otras palabras.
 - Puedes añadir como mucho una acotación breve entre paréntesis con un gesto de quien no habla, por ejemplo: (${a} baja la mirada). Nunca pongas palabras dichas dentro de un paréntesis.
-- Las reglas de intensidad se aplican a cada uno por separado: "intensidad" es la de ${a} y "intensidad_acomp" la de ${b}. Si cualquiera llega a 10, pedid hablar con otro profesional y marca fin=true.`;
+- Las reglas de intensidad se aplican a cada uno por separado: "intensidad" es la de ${a} y "intensidad_acomp" la de ${b}. Si cualquiera llega a 10, pedid hablar con otro profesional y marca fin=true.
+- Cuando se cumpla el objetivo de cierre y el profesional proponga terminar o acuerde la siguiente cita, despedíos con una frase corta como mucho cada uno y marca fin=true; no alarguéis la conversación con más preguntas.`;
 }
 
 function patientPrompt() {
@@ -3150,7 +3155,7 @@ async function patientSpeaks(text, live) {
 function armSilence() {
   clearTimeout(V.timer);
   if (!state.autoSend) { hideSbar(); return; }
-  const heard = (V.buf + V.partial).trim().length > 0;
+  const heard = (V.buf + V.partial + (V.status || "")).trim().length > 0;
   const ms = heard ? SILENCE_MS : 12000;
   V.timer = setTimeout(finishListening, ms);
   const bar = $("sbar");
@@ -3179,7 +3184,7 @@ function commitVoice() {
   if (V.phase !== "listening") return;
   clearTimeout(V.timer); hideSbar();
   const text = (V.buf + V.partial).trim();
-  V.buf = ""; V.partial = "";
+  V.buf = ""; V.partial = ""; V.status = "";
   if (!text) { setPhase("ready", dict && dict.failed ? "No he podido procesar el audio. Pulsa el micrófono y repítelo, o usa «Escribir»." : "No te he oído. Pulsa el micrófono y vuelve a intentarlo."); return; }
   setCaption(text, true);
   setPhase("thinking");
@@ -3264,6 +3269,7 @@ function startSession() {
   $("toast").classList.add("hidden");
   $("sTitle").textContent = c.title;
   renderFacts(c);
+  renderHist(c);
   $("sMeta").textContent = `${c.family} · Nivel ${l.n} · ${state.alias}`;
   $("limit").textContent = `${l.minutes}:00`;
   $("timeMsg").textContent = ""; $("timebar").classList.remove("over");
@@ -3694,7 +3700,11 @@ $("startBtn").textContent = "Conectando con la IA…";
     $("micState").textContent = state.listening ? "Escuchando…" : "";
     if (state.listening) base = $("input").value ? $("input").value.trim() + " " : "";
   });
-  dict.onPartial(({ text }) => {
+  dict.onPartial(({ text, status }) => {
+    if (status) {
+      if (state.mode === "voice") { if (V.phase !== "listening") return; V.status = text; setCaption(V.buf + text, true); armSilence(); return; }
+      $("micState").textContent = text; return;
+    }
     if (state.mode === "voice") { if (V.phase !== "listening") return; V.partial = text; setCaption(V.buf + text, true); armSilence(); return; }
     $("input").value = base + text;
   });

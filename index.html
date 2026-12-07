@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-yVp9R9p+LiH80/1KvDpTUKauA/yWUM+hZ+knbD8SAJ8=' 'sha256-cNphIWH5Ni8qcHetHpZRh0X3KOyQbfGeoX9j7TTqMAU=' 'sha256-rrDQTxSNWL/lKO58Gc3VtqFry5vizsmNo9vebwpaxBE='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-yVp9R9p+LiH80/1KvDpTUKauA/yWUM+hZ+knbD8SAJ8=' 'sha256-ZB79DDpc/YGLciErhe5w/EFLTjc6grpOmQ6tJNGzF2Q=' 'sha256-jkTREoKAtHdbeB4xJbkMr3oPCrvv5ro7/S32u4N4JTU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulador de empatía · Urgencias</title>
@@ -1258,7 +1258,7 @@ h1, h2, h3 { letter-spacing: -0.01em; }
       <div class="brief-head"><div class="eyebrow">Antes de entrar · lee la historia</div><h2 id="briefTitle"></h2></div>
       <div class="brief-body" id="briefBody"></div>
       <div class="brief-foot">
-        <span class="muted">Tómate el tiempo que necesites: el reloj empieza cuando les hagas pasar.</span>
+        <span class="muted">Tómate el tiempo que necesites: el reloj empieza cuando entres.</span>
         <button type="button" class="btn ghost" id="briefBack">Volver</button>
         <button type="button" class="btn" id="briefGo"></button>
       </div>
@@ -2373,6 +2373,30 @@ const CASE_HIST = {
     know: "Lo que saben: vieron «un pólipo» y después le hicieron un TAC. Mercedes ha buscado en internet."
   }
 };
+/* Lectura previa para Medicina cuando hay resultados que informar: solo datos, sin pistas */
+const CASE_BRIEF = {
+  box: { who: "Carmen, 88 · fiebre y confusión", with: "Su hijo Javier, 52, lleva 6 horas esperando información",
+    secs: [["Motivo", "Fiebre y confusión. Lleva 6 horas en un box de Urgencias."],
+      ["Resultados", "Analítica con leucocitosis. Sedimento de orina compatible con infección urinaria. Radiografía de tórax pendiente."],
+      ["Plan", "Antibiótico pendiente de iniciar. Probable ingreso, o alta con antibiótico, según la evolución en las próximas horas."]],
+    know: "Lo que sabe Javier: que a su madre le sacaron sangre hace 4 horas y le pusieron un suero; nadie ha vuelto a informarle." },
+  masa: { who: "Rosa, 62", with: "Ha venido sola",
+    secs: [["Motivo", "Tos de dos meses con algo de sangre."],
+      ["Resultados", "TC de tórax: masa de unos 4 cm en el lóbulo superior derecho con ganglios mediastínicos aumentados, muy sugestiva de cáncer de pulmón. Aún no hay diagnóstico confirmado."],
+      ["Plan", "Broncoscopia con biopsia y valoración por Neumología de forma preferente (ingreso o consulta rápida)."]],
+    know: "Lo que sabe Rosa: que le han hecho un TC por la tos y la sangre. Espera el resultado." },
+  torax: { who: "Sergio, 45", with: "Dolor en el pecho desde hace dos horas",
+    secs: [["Motivo", "Dolor punzante en el pecho que cambia con la respiración y la postura."],
+      ["Resultados", "Electrocardiograma sin alteraciones agudas. Primera troponina normal. Constantes normales."],
+      ["Plan", "Segunda troponina a las 3 horas, según protocolo. Probablemente no es cardiaco (ansiedad o dolor muscular), pero falta completar el estudio para descartarlo."]],
+    know: "Lo que sabe Sergio: que le han hecho un electro y un análisis y que tiene que esperar otro análisis." }
+};
+// En la pantalla de inicio cuenta el rol elegido ahora, no el de la sesión anterior
+const briefFor = c => {
+  if (!c) return null;
+  const r = ($("role") && $("role").value) || state.role || "";
+  return CASE_HIST[c.id] || (!/admisi|enfermer/i.test(r) ? CASE_BRIEF[c.id] : null) || null;
+};
 function renderHist(c) {
   const h = CASE_HIST[c.id];
   document.body.classList.toggle("duo-session", !!(c.duo && h));
@@ -2388,10 +2412,10 @@ function histHTML(h) {
 }
 /* Casos con historia: primero se lee el caso y después se hace pasar a los personajes (el reloj empieza entonces) */
 function openBrief(c) {
-  const h = CASE_HIST[c.id];
+  const h = briefFor(c);
   $("briefTitle").textContent = c.title;
   $("briefBody").innerHTML = histHTML(h);
-  $("briefGo").textContent = c.duo ? `Hacer pasar a ${c.name} y ${c.duo.name}` : `Hacer pasar a ${c.name}`;
+  $("briefGo").textContent = c.duo ? `Hacer pasar a ${c.name} y ${c.duo.name}` : `Ir a hablar con ${c.name}`;
   $("briefBg").classList.remove("hidden"); document.body.style.overflow = "hidden";
   $("briefBody").scrollTop = 0;
   setTimeout(() => $("briefGo").focus({ preventScroll: true }), 50);
@@ -4155,7 +4179,7 @@ window.startSession = function () {
 };
 $("startBtn").onclick = () => {
   const c = currentCase();
-  if (c && CASE_HIST[c.id] && !pilotClosed()) { closeSheet(); openBrief(c); }
+  if (c && briefFor(c) && !pilotClosed()) { closeSheet(); openBrief(c); }
   else window.startSession();
 };
 // Altura real de la barra del micro (fija abajo en el móvil), para reservar su espacio

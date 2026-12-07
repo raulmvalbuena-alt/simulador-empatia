@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-4aSugourId0f3ecx4xCaCH6GRYqwR1+GTRXKQU7Fdz0=' 'sha256-tLh8IcOXmNduUYTkEwRj5arIIbFuPX0r1/8yUgDNSQA=' 'sha256-iQ0nrstB8HYj9bBg0Tq9taQCn+DJJunaWH/VIj1NXZk='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-4aSugourId0f3ecx4xCaCH6GRYqwR1+GTRXKQU7Fdz0=' 'sha256-WBCev+Vnov7kEidy78P2BQD3+1ZeBLs09/oS5QovjlA=' 'sha256-iQ0nrstB8HYj9bBg0Tq9taQCn+DJJunaWH/VIj1NXZk='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulador de empatía · Urgencias</title>
@@ -249,16 +249,61 @@ input[type=text]:focus, select:focus, textarea:focus { border-color: var(--accen
 .timetext { margin: 4px 18px 0; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; display: flex; justify-content: space-between; gap: 10px; }
 .persona { display: grid; justify-items: center; gap: 4px; padding: 14px 18px 4px; text-align: center; }
 /* Cara realista (Simli, prueba para Docencia): vídeo dentro del mismo círculo que el dibujo */
-.avatar-wrap.duo, .avatar-holder .avatar-wrap.big.duo { width: auto; height: auto; display: flex; gap: clamp(16px, 4vw, 40px); justify-content: center; padding-bottom: 22px; }
-.avatar-wrap.duo .dp { position: relative; width: clamp(112px, 21vh, 196px); height: clamp(112px, 21vh, 196px); transition: opacity .25s; }
-.avatar-wrap.duo .dp .face { inset: 13px; }
-.avatar-wrap.duo .dp-n { position: absolute; left: 50%; bottom: -24px; transform: translateX(-50%); font-size: 13px; font-weight: 700; color: var(--muted); white-space: nowrap; }
-.avatar-wrap.duo .dp.on .dp-n { color: var(--ink); }
+.avatar-wrap.duo, .avatar-holder .avatar-wrap.big.duo { width: auto; height: auto; display: flex; gap: clamp(20px, 5vw, 64px); justify-content: center; align-items: flex-start; }
+.avatar-wrap.duo .dp { display: flex; flex-direction: column; align-items: center; gap: 5px; transition: opacity .25s; }
+.avatar-wrap.duo .dp-face { position: relative; width: clamp(120px, 25vh, 232px); height: clamp(120px, 25vh, 232px); }
+.avatar-wrap.duo .dp-face .face { inset: 13px; }
+.avatar-wrap.duo .dp-n { margin-top: 6px; font-size: 16px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+.avatar-wrap.duo .dp-e { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.avatar-wrap.duo .dp-e b { color: var(--ink); }
+.avatar-wrap.duo .meter.mini { width: clamp(96px, 14vw, 170px); margin-top: 4px; }
+.avatar-wrap.duo .dp-talk { position: absolute; left: 50%; top: -10px; transform: translateX(-50%); height: 24px; padding: 0 10px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 12px; font-weight: 700; display: none; align-items: center; gap: 6px; white-space: nowrap; z-index: 2; }
+.avatar-wrap.duo .dp-talk::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #9FE0C8; }
+.avatar-wrap.duo.speaking .dp.on .dp-talk { display: inline-flex; }
 .avatar-wrap.duo.speaking::after { display: none; }
-.avatar-wrap.duo.speaking .dp.on::after { content: ""; position: absolute; inset: -7px; border-radius: 50%; border: 3px solid var(--accent); animation: pulse 1.3s ease-out infinite; }
+.avatar-wrap.duo.speaking .dp.on .dp-face::after { content: ""; position: absolute; inset: -7px; border-radius: 50%; border: 3px solid var(--accent); animation: pulse 1.3s ease-out infinite; }
 .avatar-wrap.duo.speaking .dp:not(.on) .talk { opacity: 0; animation: none; }
-.avatar-wrap.duo .dp:not(.on) { opacity: .82; }
-@media (max-width: 640px) { .avatar-wrap.duo .dp { width: clamp(100px, 30vw, 132px); height: clamp(100px, 30vw, 132px); } .avatar-wrap.duo .dp .face { inset: 10px; } }
+.avatar-wrap.duo .dp:not(.on) { opacity: .85; }
+@media (max-width: 640px) { .avatar-wrap.duo .dp-face { width: clamp(104px, 34vw, 150px); height: clamp(104px, 34vw, 150px); } .avatar-wrap.duo .dp-face .face { inset: 10px; } .avatar-wrap.duo .dp-n { font-size: 14px; } }
+/* Consulta a tres: historia clínica (columna fija en pantallas grandes; panel que se abre en las demás) */
+body.duo-session #factsBox, body.duo-session .persona > .pname, body.duo-session .persona > .emo, body.duo-session .persona > .meter, body.duo-session .persona > .meter-scale, body.duo-session .persona > .emo2 { display: none; }
+body.duo-session.in-session main { max-width: 1560px; }
+.hist-line { display: none; }
+body.duo-session .hist-line { display: flex; align-items: center; gap: 10px; margin: 8px 18px 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--sunk); font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.hist-line svg { flex: none; color: var(--accent); }
+.hist-line .hl-t { flex: 1; font-size: 14px; line-height: 1.35; }
+.hist-line .hl-go { font-size: 14px; font-weight: 600; color: var(--accent); white-space: nowrap; }
+.hist { display: none; }
+body.duo-session .hist { display: grid; align-content: start; gap: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 18px 20px; box-sizing: border-box; }
+.hist-head { display: flex; align-items: center; gap: 8px; }
+#histBody { display: grid; gap: 14px; }
+.caption .cap-p { display: block; }
+.caption .cap-p + .cap-p { margin-top: 4px; }
+.caption .cap-n { font-weight: 700; color: var(--accent); margin-right: 6px; }
+.caption .cap-g { display: block; font-size: .8em; font-style: italic; color: var(--muted); margin-top: 2px; }
+.hist-head h2 { flex: 1; margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+.hist-head button { border: 0; background: none; color: var(--muted); font: inherit; font-size: 22px; line-height: 1; cursor: pointer; padding: 4px 8px; border-radius: 8px; min-width: 36px; min-height: 36px; }
+.hist-who { font-size: 16px; font-weight: 700; line-height: 1.35; }
+.hist-who span { display: block; font-size: 14px; font-weight: 400; color: var(--muted); }
+.hist-sec { display: grid; gap: 3px; }
+.hist-sec h3 { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.hist-sec p { margin: 0; font-size: 14px; line-height: 1.5; }
+.hist-know { font-size: 13px; line-height: 1.45; color: var(--muted); background: var(--sunk); border-radius: 10px; padding: 10px 12px; }
+.hist-scrim { display: none; }
+@media (min-width: 1200px) {
+  body.duo-session .session { grid-template-columns: 300px minmax(0, 1fr) 340px; }
+  body.duo-session .hist { position: sticky; top: 12px; max-height: calc(100vh - 92px); overflow: auto; }
+  body.duo-session .hist-line, body.duo-session #histClose { display: none; }
+  body.duo-session .session.hist-folded { grid-template-columns: 48px minmax(0, 1fr) 340px; }
+  .session.hist-folded .hist { padding: 14px 6px; }
+  .session.hist-folded .hist > :not(.hist-head), .session.hist-folded .hist-head h2 { display: none; }
+}
+@media (max-width: 1199px) {
+  body.duo-session .hist { position: fixed; z-index: 60; top: 0; right: 0; bottom: 0; width: min(420px, 100vw); border-radius: 0; overflow: auto; transform: translateX(105%); transition: transform .25s ease; box-shadow: -8px 0 32px rgba(0,0,0,.18); }
+  body.duo-session .hist.open { transform: none; }
+  body.duo-session .hist-scrim.open { display: block; position: fixed; inset: 0; z-index: 59; background: rgba(10,20,24,.35); }
+  body.duo-session #histFold { display: none; }
+}
 .emo2 { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 13px; color: var(--muted); margin-top: 6px; }
 .emo2 b { color: var(--ink); }
 .emo2.hidden { display: none; }
@@ -1185,7 +1230,12 @@ h1, h2, h3 { letter-spacing: -0.01em; }
   <!-- SESIÓN -->
   <div class="notice hidden" id="notice" role="status" aria-live="polite"><span id="noticeText"></span><button type="button" class="btn small" id="noticeGo">Ver en Mis sesiones</button><button type="button" class="notice-x" id="noticeClose" aria-label="Cerrar aviso">×</button></div>
   <section id="viewSession" class="hidden">
-    <div class="session">
+    <div class="session" id="sessionGrid">
+      <aside class="hist" id="histPanel" aria-label="Historia clínica">
+        <div class="hist-head"><button type="button" id="histFold" aria-expanded="true" aria-label="Plegar la historia clínica">‹</button><h2>Historia clínica</h2><button type="button" id="histClose" aria-label="Cerrar la historia clínica">×</button></div>
+        <div id="histBody"></div>
+      </aside>
+      <div class="hist-scrim" id="histScrim"></div>
       <div class="stage">
         <div class="stage-top">
           <div class="ctx"><b id="sTitle"></b><span id="sMeta"></span></div>
@@ -1197,6 +1247,7 @@ h1, h2, h3 { letter-spacing: -0.01em; }
         <div class="timebar" id="timebar"><span id="timeFill"></span></div>
         <div class="timetext"><span><span id="clock">00:00</span> de <span id="limit"></span></span><span id="timeMsg"></span></div>
         <details class="facts" id="factsBox" open><summary>Datos del caso</summary><div id="factsBody"></div></details>
+        <button type="button" class="hist-line" id="histLine" aria-controls="histPanel" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg><span class="hl-t" id="histLineText"></span><span class="hl-go">Ver historia</span></button>
 
         <div class="persona">
           <div class="avatar-holder" id="avatarHolder">
@@ -2308,7 +2359,44 @@ function factsFor(c) {
   if (k === "adm") return { info: "", note: "Desde Admisión no tienes acceso a la historia clínica: puedes informar del circuito, los tiempos y a quién acudir." };
   return { info: c.clinica || "", note: k === "enf" ? "Explica lo que corresponde a Enfermería; el diagnóstico lo comunica el médico." : "" };
 }
+/* Historia clínica estructurada de los casos que la tienen (de momento, la consulta a tres) */
+const CASE_HIST = {
+  consulta: {
+    line: "<b>Antonio, 58, y su mujer Mercedes, 56</b> · Recogen el resultado de la biopsia de colon",
+    who: "Antonio Ruiz, 58 · conductor de autobús", with: "Viene con su mujer, Mercedes, 56",
+    secs: [
+      ["Motivo", "Sangre en las heces y anemia. Colonoscopia hace 3 semanas: «un pólipo», se tomaron muestras. Después, un TAC «para completar»."],
+      ["Resultados", "Biopsia: adenocarcinoma de colon en el sigma, de unos 3 cm. TAC de tórax y abdomen: sin metástasis a distancia y sin ganglios claramente afectados."],
+      ["Plan", "Comité de tumores colorrectales este jueves. El cirujano de colon le verá la semana que viene. Lo más probable: operación por laparoscopia en 3 o 4 semanas, con intención curativa. Quimioterapia después según el análisis de la pieza."],
+      ["Pronóstico", "Si es localizado, la probabilidad de curación es alta; el estadio definitivo se sabrá tras la cirugía. Sin cifras exactas ni garantías."]
+    ],
+    know: "Lo que saben: vieron «un pólipo» y después le hicieron un TAC. Mercedes ha buscado en internet."
+  }
+};
+function renderHist(c) {
+  const h = CASE_HIST[c.id];
+  document.body.classList.toggle("duo-session", !!(c.duo && h));
+  closeHist();
+  if (!c.duo || !h) return;
+  $("histLineText").innerHTML = h.line;
+  $("histBody").innerHTML = `<div class="hist-who">${esc(h.who)}<span>${esc(h.with)}</span></div>`
+    + h.secs.map(([k, v]) => `<div class="hist-sec"><h3>${esc(k)}</h3><p>${esc(v)}</p></div>`).join("")
+    + `<div class="hist-know">${esc(h.know)}</div><div class="muted" style="font-size:13px">Preséntate como lo harías en la realidad (puedes inventarte un nombre).</div>`;
+}
+function openHist() { $("histPanel").classList.add("open"); $("histScrim").classList.add("open"); $("histLine").setAttribute("aria-expanded", "true"); $("histClose").focus(); }
+function closeHist() { $("histPanel").classList.remove("open"); $("histScrim").classList.remove("open"); $("histLine").setAttribute("aria-expanded", "false"); }
+$("histLine").onclick = openHist;
+$("histClose").onclick = () => { closeHist(); $("histLine").focus(); };
+$("histScrim").onclick = closeHist;
+document.addEventListener("keydown", e => { if (e.key === "Escape" && $("histPanel").classList.contains("open")) { closeHist(); $("histLine").focus(); } });
+$("histFold").onclick = () => {
+  const f = $("sessionGrid").classList.toggle("hist-folded");
+  $("histFold").textContent = f ? "›" : "‹";
+  $("histFold").setAttribute("aria-expanded", String(!f));
+  $("histFold").setAttribute("aria-label", f ? "Desplegar la historia clínica" : "Plegar la historia clínica");
+};
 function renderFacts(c) {
+  renderHist(c);
   const box = $("factsBox"); if (!box) return;
   const f = factsFor(c);
   $("factsBody").innerHTML = `<div>${esc(c.descr || "")}</div>` +
@@ -2495,8 +2583,10 @@ function avatarHTML(c, n) {
   if (c.duo && $("avatarWrap") && $("avatarWrap").classList.contains("duo")) {
     const m = { id: c.id + "_m" }, n2 = state.emotion2 ?? c.duo.inicio;
     const cur = $("avatarWrap").querySelector(".dp.on"), on = cur ? cur.dataset.who : "b";
-    return `<div class="dp${on === "b" ? " on" : ""}" data-who="b">${ringSVG(n2)}<div class="face">${faceSVG(m, n2)}</div><span class="dp-n">${esc(c.duo.name)}</span></div>`
-      + `<div class="dp${on === "a" ? " on" : ""}" data-who="a">${ringSVG(n)}<div class="face">${faceSVG(c, n)}</div><span class="dp-n">${esc(c.name)}</span></div>`;
+    const one = (who, cc, name, age, emo, v) => `<div class="dp${on === who ? " on" : ""}" data-who="${who}"><div class="dp-face">${ringSVG(v)}<div class="face">${faceSVG(cc, v)}</div><span class="dp-talk">Habla</span></div>`
+      + `<span class="dp-n">${esc(name)}, ${age}</span><span class="dp-e">${esc(emo.charAt(0).toUpperCase() + emo.slice(1))} · <b>${v}</b>/10</span>`
+      + `<span class="meter mini" aria-hidden="true"><span class="meter-dot" style="left:${v * 10}%;background:${emoColor(v)}"></span></span></div>`;
+    return one("b", m, c.duo.name, c.duo.age, c.duo.emocion, n2) + one("a", c, c.name, c.age, c.emocion, n);
   }
   return ringSVG(n) + `<div class="face">${faceSVG(c, n)}</div>`;
 }
@@ -3036,7 +3126,8 @@ function setPhase(p, sub) {
 }
 function setCaption(text, mine) {
   if (mine) { $("mine").textContent = text ? "Tú: " + text : ""; return; }
-  $("caption").textContent = text ? (isDuo() ? duoClean(text) : "«" + text + "»") : "";
+  if (text && isDuo()) $("caption").innerHTML = duoParts(text, {}).map(p => p.gesture ? `<span class="cap-g">${esc(p.gesture)}</span>` : `<span class="cap-p"><span class="cap-n">${esc(p.who === "b" ? currentCase().duo.name : currentCase().name)}</span>«${esc(p.text)}»</span>`).join("");
+  else $("caption").textContent = text ? "«" + text + "»" : "";
   $("mine").textContent = "";
 }
 async function patientSpeaks(text, live) {

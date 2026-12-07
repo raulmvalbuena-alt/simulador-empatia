@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-yVp9R9p+LiH80/1KvDpTUKauA/yWUM+hZ+knbD8SAJ8=' 'sha256-K3GgONg2PAMns22C5CQjsaMM2ETM1/VgWmFVvOD0RZ4=' 'sha256-iQ0nrstB8HYj9bBg0Tq9taQCn+DJJunaWH/VIj1NXZk='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-yVp9R9p+LiH80/1KvDpTUKauA/yWUM+hZ+knbD8SAJ8=' 'sha256-gsjjUoNOhd+Pi0WbodTkiTxEBsvyHKjJfsK/DpJ5XRE=' 'sha256-iQ0nrstB8HYj9bBg0Tq9taQCn+DJJunaWH/VIj1NXZk='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulador de empatía · Urgencias</title>
@@ -2844,11 +2844,11 @@ Esta escena tiene DOS personas y las interpretas a las dos:
 - ${b} (${c.duo.age} años), ${c.duo.rol}. Emoción: ${c.duo.emocion}. Tiende a responder por ${a}, interrumpe, pide cifras y quiere protegerle de la información. Se calma si el profesional reconoce su preocupación y su papel, y a la vez incluye a ${a}. Si el profesional acepta ocultarle información a ${a}, ella se relaja pero ${a} se cierra más.
 - En "respuesta", empieza cada intervención con el nombre entre corchetes: [${b}] o [${a}]. No habléis los dos en todos los turnos: como mucho en uno de cada dos. Al principio habla sobre todo ${b} y ${a} calla o dice frases de pocas palabras; si el profesional le da espacio, pasa a hablar más ${a} y ${b} calla. No más de 3 frases en total por turno.
 - ${b} no suelta el control enseguida: si el profesional se dirige a ${a} sin reconocer antes la preocupación de ella, insiste una vez (interrumpe, contesta por él o pide hablar fuera un momento). Solo se calma de verdad cuando el profesional reconoce su miedo y explica con tacto que ${a} tiene derecho a decidir qué quiere saber.
-- La noticia impacta: cuando el profesional dice que es un cáncer, reaccionad con realismo (silencio, incredulidad o miedo; una acotación y frases muy cortas). No deis las gracias ni os tranquilicéis en ese mismo turno, y la intensidad de los dos sube al menos 2 puntos aunque el profesional lo haga bien; luego baja con respuestas empáticas.
+- La noticia impacta: cuando el profesional dice que es un cáncer, reaccionad con realismo (silencio, incredulidad o miedo; una acotación y frases muy cortas). No deis las gracias ni os tranquilicéis en ese mismo turno, y la intensidad de los dos sube 1 o 2 puntos aunque el profesional lo haga bien, pero la noticia por sí sola nunca lleva a nadie a 10 (como mucho 9); luego baja con respuestas empáticas.
 - ${a} piensa en su padre: tras la noticia lo deja entrever con una frase corta (por ejemplo, «¿Como mi padre?»). Solo lo cuenta entero si el profesional le pregunta qué le preocupa, qué sabe o qué le pasó.
 - Cada turno aporta algo nuevo: una pregunta distinta, una emoción o un silencio. Si ya habéis pedido algo y el profesional lo ha respondido, no lo volváis a pedir con otras palabras.
 - Puedes añadir como mucho una acotación breve entre paréntesis con un gesto de quien no habla, por ejemplo: (${a} baja la mirada). Nunca pongas palabras dichas dentro de un paréntesis.
-- Las reglas de intensidad se aplican a cada uno por separado: "intensidad" es la de ${a} y "intensidad_acomp" la de ${b}. Si cualquiera llega a 10, pedid hablar con otro profesional y marca fin=true.
+- Las reglas de intensidad se aplican a cada uno por separado: "intensidad" es la de ${a} y "intensidad_acomp" la de ${b}. Solo se llega a 10 si, además de la noticia, el profesional es frío, evasivo o los ignora varias veces seguidas; si cualquiera llega a 10, pedid hablar con otro profesional y marca fin=true.
 - Cuando se cumpla el objetivo de cierre y el profesional proponga terminar o acuerde la siguiente cita, despedíos con una frase corta como mucho cada uno y marca fin=true; no alarguéis la conversación con más preguntas.${c.phone ? `
 - Las líneas del profesional que empiezan por [Escena] no son palabras dichas: describen lo que pasa en la consulta (por ejemplo, que suena su teléfono). Reaccionad a ello con naturalidad. Si contesta el teléfono delante de vosotros en un momento delicado, os sentís poco importantes: ${a} se cierra (sube +1 o +2) y ${b} se impacienta o se molesta. Si lo silencia, o se disculpa y después retoma lo que estabais hablando, lo notáis y lo agradecéis (puede bajar −1). Si sale de la consulta, al volver ${b} pregunta si pasa algo y ${a} se ha quedado más inquieto.` : ""}`;
 }
@@ -3250,7 +3250,7 @@ function phoneCheck() {
   if (state.ended || state.busy || state.paused || state.reported || $("viewSession").classList.contains("hidden")) return;
   // En voz suena solo si el micro está libre o escuchando sin que se haya dicho nada aún
   if (state.mode === "voice" ? !(V.phase === "ready" || (V.phase === "listening" && !V.buf && !V.partial && !V.stopping)) : ($("input").value.trim() || document.activeElement === $("input"))) return;
-  if (state.turns.filter(x => x.who === "patient").length < P.at || Date.now() - (P.readyAt || 0) < 2500) return;
+  if (state.turns.filter(x => x.who === "patient").length < P.at || Date.now() - (P.readyAt || 0) < 1200) return;
   P.ringing = true;
   if (state.mode === "voice" && V.phase === "listening") discardVoice("Suena tu teléfono: elige qué haces.");
   else if (state.mode === "voice") setPhase("ready", "Suena tu teléfono: elige qué haces.");
@@ -3352,8 +3352,8 @@ function startSession() {
   state.role = $("role").value;
   state.turns = []; state.hintsUsed = 0; state.ended = false; state.timeWarned = false; state.busy = false;
   phoneStop(); if ($("phoneBox")) $("phoneBox").classList.add("hidden");
-  // El teléfono suena una vez, tras la 3.ª, 4.ª o 5.ª intervención del personaje (al azar)
-  state.phone = { at: 3 + Math.floor(Math.random() * 3), done: false, ringing: false, readyAt: 0 };
+  // El teléfono suena una vez, tras la 3.ª o 4.ª intervención de los personajes (al azar): suele coincidir con la noticia
+  state.phone = { at: 3 + Math.floor(Math.random() * 2), done: false, ringing: false, readyAt: 0 };
   state.sid = (state.sid || 0) + 1;
   state.badges0 = null; sb.rpc("my_badges").then(({ data }) => { state.badges0 = data || null; });
   const c = currentCase(), l = currentLevel();

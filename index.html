@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-yVp9R9p+LiH80/1KvDpTUKauA/yWUM+hZ+knbD8SAJ8=' 'sha256-ZB79DDpc/YGLciErhe5w/EFLTjc6grpOmQ6tJNGzF2Q=' 'sha256-jkTREoKAtHdbeB4xJbkMr3oPCrvv5ro7/S32u4N4JTU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-I9MjJGuFrpc6Bgo6/V9+drd6HvEr7Qs2WG6HJosTIWo=' 'sha256-ZB79DDpc/YGLciErhe5w/EFLTjc6grpOmQ6tJNGzF2Q=' 'sha256-j1D+Uz52QHaG811jJCFxeZja0tngaGTQr556ZoMQn7A='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulador de empatía · Urgencias</title>
@@ -1449,7 +1449,7 @@ function makeSample() {
     const t0 = performance.now();
     // No se envían instrucciones: el servidor las construye a partir del caso y la conversación
     const ctx = { case_id: state.caseId, level: state.level, lang: state.lang, role: state.role || ($("role") && $("role").value) || "", emotion: state.emotion, ...(isDuo() ? { emotion2: state.emotion2 } : {}), turns: state.turns.map(t => ({ who: t.who, text: t.text })) };
-    const d = await fnJSON("llm", { step, ctx, session_id: state.dbId || null, provider: state.provider || "anthropic" }, opts.signal);
+    const d = await fnJSON("llm", { step, ctx, session_id: state.dbId || null, provider: step === "eval" ? "anthropic" : (state.provider || "anthropic") }, opts.signal);
     const ms = Math.round(performance.now() - t0);
     if (step === "patient" && M.turn) { M.turn.llm_ms = ms; if (!state.ttsOn) metricTurnEnd(); }
     if (step === "eval") metricSend({ kind: "report", total_ms: ms, llm_ms: ms });
@@ -1675,7 +1675,8 @@ function makeTTS() {
    vídeo con los labios sincronizados. Si algo falla, se vuelve al dibujo y a la voz normal. */
 const FACE_BY_CASE = { box: "3bad681f-1b4a-4507-bc54-fbc675c191b7", masa: "5a83913c-411b-4afd-8432-b7d685e2aee6", via: "80459b57-2d66-4ca7-8682-59e1c649bc53", admision: "99767950-9d68-4783-a305-9118006d3363", pcr: "1d032d8b-0cff-4156-9f0d-f001f0738d9c", torax: "9fcd5739-bf66-49a5-b525-d02d7f0bc2fc", antibiotico: "f735e62c-dce7-4c0b-8e85-1c7e21774c45", identificacion: "03ce3ee8-db97-4150-a333-8f643d48fee9" };
 const FACE = { client: null, ready: null, live: false, onSilent: null, sid: 0, why: "", blocked: "" };
-const faceMode = () => { try { return localStorage.getItem("faceMode") || "on"; } catch (e) { return "on"; } };
+// Por defecto, Anam. Una elección antigua de Simli ("on") pasa una vez a Anam; si después se elige Simli a mano, se respeta.
+const faceMode = () => { try { let v = localStorage.getItem("faceMode"); if (v === "on" && !localStorage.getItem("faceModePicked")) { v = "anam"; localStorage.setItem("faceMode", v); } return v || "anam"; } catch (e) { return "anam"; } };
 const faceWanted = () => !!(state.profile && state.profile.is_admin) && faceMode() !== "off" && !isDuo();
 const faceActive = () => FACE.live && !!FACE.client;
 // Tope real de cada proveedor por sesión (Anam Starter: 5 min; Simli: lo que pedimos, 15 min). Se cierra la cara
@@ -4105,7 +4106,7 @@ window.renderSetup = function () {
   drawFaceSeg();
   if (!isAdm) state.provider = state.defaultProvider || "anthropic";
   seg("providerSeg", [["anthropic", "Claude"], ["openai", "GPT"]], state.provider, v => { state.provider = v; renderSetup(); });
-  $("providerHelp").textContent = (state.provider === "openai" ? "GPT (OpenAI) interpreta al personaje, da las pistas y evalúa." : "Claude (Anthropic) interpreta al personaje, da las pistas y evalúa.") + ` Los participantes usan ${state.defaultProvider === "openai" ? "GPT" : "Claude"} (se cambia en el Panel de Docencia).`;
+  $("providerHelp").textContent = (state.provider === "openai" ? "GPT (OpenAI) interpreta al personaje y da las pistas; el informe lo hace siempre Claude." : "Claude (Anthropic) interpreta al personaje, da las pistas y hace el informe.") + ` Los participantes usan ${state.defaultProvider === "openai" ? "GPT" : "Claude"} (se cambia en el Panel de Docencia).`;
 };
 
 /* ---------- Guardado de sesiones ---------- */
@@ -4142,7 +4143,7 @@ async function evalPending() {
     for (const s of todo) {
       evalTried.add(s.id);
       try {
-        await fnJSON("llm", { step: "eval", from_db: true, session_id: s.id, provider: state.provider || state.defaultProvider || "anthropic" });
+        await fnJSON("llm", { step: "eval", from_db: true, session_id: s.id, provider: "anthropic" });
         const c = CASES.find(x => x.id === s.case_id);
         showNotice(`Tu conversación sin terminar${c ? " con " + c.name : ""} ya tiene informe. Está marcada como «No finalizada» y no cuenta para tu récord.`, true);
       } catch (e) {}
@@ -4192,7 +4193,7 @@ function drawFaceSeg() {
   const m = on ? faceMode() : "off";
   document.querySelectorAll("#faceSeg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.face === m)));
 }
-document.querySelectorAll("#faceSeg button").forEach(b => b.onclick = () => { try { localStorage.setItem("faceMode", b.dataset.face); } catch (e) {} drawFaceSeg(); });
+document.querySelectorAll("#faceSeg button").forEach(b => b.onclick = () => { try { localStorage.setItem("faceMode", b.dataset.face); localStorage.setItem("faceModePicked", "1"); } catch (e) {} drawFaceSeg(); });
 function drawVoiceSeg() { const m = voiceProv(); document.querySelectorAll("#voiceProvSeg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.vp === m))); }
 document.querySelectorAll("#voiceProvSeg button").forEach(b => b.onclick = () => { try { localStorage.setItem("voiceProv", b.dataset.vp); } catch (e) {} drawVoiceSeg(); });
 drawVoiceSeg();
@@ -4576,7 +4577,7 @@ function drawPeople(users, profs, costBy) {
   }).join("");
   $("adminUsers").querySelectorAll("[data-evalnow]").forEach(b => b.onclick = async () => {
     b.disabled = true; const label = b.textContent; b.textContent = "Evaluando… (unos 20 s)";
-    try { await fnJSON("llm", { step: "eval", from_db: true, session_id: b.dataset.evalnow, provider: state.defaultProvider || state.provider || "anthropic" }); b.textContent = "Evaluada"; setTimeout(openAdmin, 800); }
+    try { await fnJSON("llm", { step: "eval", from_db: true, session_id: b.dataset.evalnow, provider: "anthropic" }); b.textContent = "Evaluada"; setTimeout(openAdmin, 800); }
     catch (e) { b.textContent = label; b.disabled = false; toastMsg("No se ha podido evaluar: " + (e.message || "error")); }
   });
   $("adminUsers").querySelectorAll("[data-acc]").forEach(cb => cb.onchange = async () => {

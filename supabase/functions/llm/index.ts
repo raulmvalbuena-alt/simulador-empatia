@@ -1,5 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { CORS, pilotClosedFor, gate, json, logCall, quotaReply, saveEval, storedSession } from "./common.ts";
+import { CORS, pilotClosedFor, gate, json, logCall, logTurn, quotaReply, saveEval, storedSession, verifyTranscript } from "./common.ts";
 import { buildPrompt, roleAllows, scoreEval } from "./prompts.ts";
 
 // Llama al modelo de IA (Claude o GPT) y registra tokens y latencia.
@@ -15,6 +15,12 @@ const MAX_TOKENS: Record<string, number> = { patient: 1500, coach: 800, eval: 80
 async function finishEval(userId: string, sessionId: unknown, ctx: any, text: string, extra: Record<string, unknown> = {}) {
   let scored = null;
   try { scored = scoreEval(ctx, text); } catch (e) { console.error("scoreEval", e); }
+  // Integridad: la transcripción evaluada debe ser la que pasó por el servidor
+  try {
+    const v = await verifyTranscript(sessionId, ctx?.turns);
+    extra = { ...extra, transcript_ok: v.ok };
+    if (v.ok === false) console.warn("transcripcion no verificada", sessionId, v.pro_bad, v.pat_bad);
+  } catch (e) { console.error("verifyTranscript", e); }
   await saveEval(userId, sessionId, text, scored, String(ctx?.case_id || ""), extra);
   return scored ? JSON.stringify(scored.report) : text;
 }
@@ -87,6 +93,7 @@ Deno.serve(async (req: Request) => {
       logCall({ ...base, model, status: r.ok ? (d?.choices?.[0]?.finish_reason === "length" ? "truncated" : "ok") : code, http_status: r.status, latency_ms: ms, input_tokens: d?.usage?.prompt_tokens ?? null, output_tokens: d?.usage?.completion_tokens ?? null });
       if (!r.ok) return json({ error: "Error del proveedor (OpenAI)", code, detail: d?.error?.message, status: r.status }, 502);
       const text = d.choices?.[0]?.message?.content ?? "";
+      if (step === "patient") logTurn(user.id, session_id, ctx, text);
       if (step === "eval") return json({ text: await finishEval(owner, session_id, ctx, text, extra), model, ms, incomplete: extra.incomplete === true });
       return json({ text, model, ms });
     }
@@ -126,7 +133,7 @@ Deno.serve(async (req: Request) => {
         return json({ error: "Error del proveedor (Anthropic)", code, detail: e?.error?.message, status: rs.status }, 502);
       }
       const enc = new TextEncoder(), dec = new TextDecoder();
-      let inTok: number | null = null, outTok: number | null = null, stop = "", firstMs: number | null = null;
+      let inTok: number | null = null, outTok: number | null = null, stop = "", firstMs: number | null = null, full = "";
       const reader = rs.body.getReader();
       const out = new ReadableStream({
         async start(ctl) {
@@ -143,6 +150,7 @@ Deno.serve(async (req: Request) => {
                 let ev: any; try { ev = JSON.parse(line.slice(5)); } catch { continue; }
                 if (ev.type === "content_block_delta" && ev.delta?.type === "text_delta") {
                   if (firstMs === null) firstMs = Date.now() - t0;
+                  full += ev.delta.text;
                   ctl.enqueue(enc.encode(ev.delta.text));
                 } else if (ev.type === "message_start") inTok = ev.message?.usage?.input_tokens ?? null;
                 else if (ev.type === "message_delta") { outTok = ev.usage?.output_tokens ?? outTok; stop = ev.delta?.stop_reason || stop; }
@@ -152,6 +160,7 @@ Deno.serve(async (req: Request) => {
           } catch (e) { console.error("stream", e); try { ctl.error(e); } catch { /* cerrado */ } }
           finally {
             logCall({ ...base, model, status: stop === "max_tokens" ? "truncated" : "ok", http_status: 200, latency_ms: Date.now() - t0, input_tokens: inTok, output_tokens: outTok });
+            logTurn(user.id, session_id, ctx, full);
             if (firstMs !== null) console.log("claude stream", model, "primer texto", firstMs, "ms");
           }
         },
@@ -169,6 +178,7 @@ Deno.serve(async (req: Request) => {
     logCall({ ...base, model, status: r.ok ? (d?.stop_reason === "max_tokens" ? "truncated" : "ok") : code, http_status: r.status, latency_ms: ms, input_tokens: d?.usage?.input_tokens ?? null, output_tokens: d?.usage?.output_tokens ?? null });
     if (!r.ok) return json({ error: "Error del proveedor (Anthropic)", code, detail: d?.error?.message, status: r.status }, 502);
     const text = (d.content || []).filter((b: { type: string }) => b.type === "text").map((b: { text: string }) => b.text).join("");
+    if (step === "patient") logTurn(user.id, session_id, ctx, text);
     if (step === "eval") return json({ text: await finishEval(owner, session_id, ctx, text, extra), model, ms, incomplete: extra.incomplete === true });
     return json({ text, model, ms });
   } catch (e) {

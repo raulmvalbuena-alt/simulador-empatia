@@ -106,6 +106,58 @@ export function logCall(row: Record<string, unknown>) {
   if (rt?.waitUntil) rt.waitUntil(p);
 }
 
+// Integridad de la transcripción: el servidor apunta lo que recibe del profesional y lo que genera el personaje
+// en cada turno. Al evaluar se comprueba que la transcripción coincide con lo apuntado (sin guardar audio).
+const normT = (t: unknown) => String(t ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+// Texto del personaje: el modelo responde en JSON; se toman todos sus textos
+function outStrings(raw: string): string {
+  try {
+    const a = raw.indexOf("{"), b = raw.lastIndexOf("}");
+    const acc: string[] = [];
+    const walk = (v: unknown) => { if (typeof v === "string") acc.push(v); else if (v && typeof v === "object") Object.values(v as Record<string, unknown>).forEach(walk); };
+    walk(JSON.parse(raw.slice(a, b + 1)));
+    return acc.join(" ");
+  } catch { return raw; }
+}
+// deno-lint-ignore no-explicit-any
+export function logTurn(userId: string, sessionId: unknown, ctx: any, output: string) {
+  try {
+    if (typeof sessionId !== "string" || !UUID.test(sessionId)) return;
+    const turns = Array.isArray(ctx?.turns) ? ctx.turns : [];
+    const lastPro = [...turns].reverse().find((t: any) => t?.who === "pro");
+    const rows: Record<string, unknown>[] = [];
+    if (lastPro && String(lastPro.text ?? "").trim()) rows.push({ session_id: sessionId, user_id: userId, kind: "pro", text: String(lastPro.text).slice(0, 4000) });
+    const out = outStrings(String(output || ""));
+    if (out.trim()) rows.push({ session_id: sessionId, user_id: userId, kind: "out", text: out.slice(0, 8000) });
+    if (!rows.length) return;
+    const p = admin.from("turn_log").insert(rows).then(({ error }) => { if (error) console.error("turn_log", error.message); });
+    // deno-lint-ignore no-explicit-any
+    const rt = (globalThis as any).EdgeRuntime;
+    if (rt?.waitUntil) rt.waitUntil(p);
+  } catch (e) { console.error("turn_log", e); }
+}
+// true: todo coincide; false: hay turnos que el servidor no recibió ni generó; null: sesión sin registro (anterior al cambio)
+// deno-lint-ignore no-explicit-any
+export async function verifyTranscript(sessionId: unknown, turns: any[]): Promise<{ ok: boolean | null; pro_bad: number; pat_bad: number }> {
+  if (typeof sessionId !== "string" || !UUID.test(sessionId)) return { ok: null, pro_bad: 0, pat_bad: 0 };
+  const { data, error } = await admin.from("turn_log").select("kind, text").eq("session_id", sessionId).limit(2000);
+  if (error || !data || !data.length) return { ok: null, pro_bad: 0, pat_bad: 0 };
+  const pros = new Set(data.filter(r => r.kind === "pro").map(r => normT(r.text)));
+  const outs = data.filter(r => r.kind === "out").map(r => normT(r.text));
+  let pro_bad = 0, pat_bad = 0, firstPatient = true;
+  for (const t of Array.isArray(turns) ? turns : []) {
+    const n = normT(t?.text);
+    if (!n) continue;
+    if (t?.who === "pro") { if (!pros.has(n)) pro_bad++; }
+    else {
+      // La primera frase del personaje es la apertura fija del caso (no la genera la IA)
+      if (firstPatient) { firstPatient = false; continue; }
+      if (!outs.some(o => o.includes(n))) pat_bad++;
+    }
+  }
+  return { ok: pro_bad === 0 && pat_bad === 0, pro_bad, pat_bad };
+}
+
 // Tope diario por usuario y función (la voz va por frases: más llamadas por turno) (configurable con secretos QUOTA_LLM, QUOTA_TTS, QUOTA_STT).
 const DEFAULT_QUOTA: Record<string, number> = { llm: 400, tts: 1500, stt: 300 };
 export async function overQuota(userId: string, fn: string) {

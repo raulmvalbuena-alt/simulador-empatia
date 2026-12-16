@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-I9MjJGuFrpc6Bgo6/V9+drd6HvEr7Qs2WG6HJosTIWo=' 'sha256-ZB79DDpc/YGLciErhe5w/EFLTjc6grpOmQ6tJNGzF2Q=' 'sha256-j1D+Uz52QHaG811jJCFxeZja0tngaGTQr556ZoMQn7A='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-n/WEv2/da5NKW92UcT0KA4Ub0MPux4bU2xSRZYOPLLA=' 'sha256-ZB79DDpc/YGLciErhe5w/EFLTjc6grpOmQ6tJNGzF2Q=' 'sha256-j1D+Uz52QHaG811jJCFxeZja0tngaGTQr556ZoMQn7A='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://gkdayvzuvkygttvptuit.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://gkdayvzuvkygttvptuit.supabase.co wss://gkdayvzuvkygttvptuit.supabase.co https://api.simli.ai wss://api.simli.ai https://*.simli.ai wss://*.simli.ai https://*.livekit.cloud wss://*.livekit.cloud https://api.anam.ai https://*.anam.ai wss://*.anam.ai; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulador de empatía · Urgencias</title>
@@ -1928,7 +1928,7 @@ function faceSink() {
 
 /* Dictado: graba con el micrófono y transcribe en el servidor al terminar */
 function makeDictation() {
-  let rec = null, stream = null, chunks = [], tick = null, pending = null, recStart = 0, sttFailed = false;
+  let rec = null, stream = null, chunks = [], tick = null, pending = null, starting = null, recStart = 0, sttFailed = false;
   // Detector de voz: mide el volumen mientras se graba. Si apenas hay voz (un toque sin querer, silencio, ruido),
   // la grabación no se envía: el transcriptor tiende a inventarse frases con audios vacíos.
   let meter = null;
@@ -1952,19 +1952,26 @@ function makeDictation() {
   const stopMeter = () => { const m = meter; if (!m) return null; clearInterval(m.iv); try { m.src && m.src.disconnect(); } catch (e) {} return m; };
   const cb = { s: () => {}, p: () => {}, f: () => {} };
   const pickMime = () => ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || "";
-  return {
+  const api = {
     onState(f) { cb.s = f; }, onPartial(f) { cb.p = f; }, onFinal(f) { cb.f = f; },
     get failed() { return sttFailed; },
-    async start() {
-      if (rec && rec.state === "recording") return;
+    // Dos arranques a la vez (escucha automática + pulsar el micro) creaban dos grabadoras que escribían en el
+    // mismo búfer: el audio salía sin cabecera, el transcriptor lo rechazaba y el micro anterior seguía abierto.
+    // Ahora un segundo arranque espera al primero y cada grabadora guarda sus propios trozos.
+    start() {
+      if (starting) return starting;
+      if (rec && rec.state === "recording") return Promise.resolve();
+      starting = (async () => {
       if (pending) await pending;
+      let s;
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+        s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
       } catch (e) { throw { code: "not_granted" }; }
-      chunks = [];
+      stream = s;
+      const mine = []; chunks = mine;
       const mime = pickMime();
-      rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
-      rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+      rec = new MediaRecorder(s, mime ? { mimeType: mime } : undefined);
+      rec.ondataavailable = e => { if (e.data && e.data.size) mine.push(e.data); };
       rec.start(250);
       startMeter(stream);
       const t0 = Date.now();
@@ -1973,23 +1980,29 @@ function makeDictation() {
       // Estos textos son solo estado («Grabando… 6 s»): nunca se envían como si fueran lo dicho
       cb.p({ text: "Grabando…", status: true });
       tick = setInterval(() => cb.p({ text: `Grabando… ${Math.round((Date.now() - t0) / 1000)} s`, status: true }), 1000);
+      })();
+      const p = starting;
+      p.then(() => { starting = null; }, () => { starting = null; });
+      return p;
     },
     stop() {
       if (pending) return pending;
+      // Si se pide parar mientras el micro aún se está abriendo, se espera a que arranque y se para
+      if (starting) return starting.then(() => api.stop(), () => {});
       if (!rec || rec.state !== "recording") return Promise.resolve();
       metricTurnStart("voice");
       const recSecs = Math.round((Date.now() - recStart) / 100) / 10;
       sttFailed = false;
       pending = (async () => {
         clearInterval(tick);
-        const r = rec;
+        const r = rec, mine = chunks, s = stream;
         const m = stopMeter();
         await new Promise(res => { r.onstop = res; r.stop(); });
-        if (stream) stream.getTracks().forEach(t => t.stop());
-        stream = null;
+        if (s) s.getTracks().forEach(t => t.stop());
+        if (stream === s) stream = null;
         // iPhone: al usar el micrófono, iOS puede pausar el audio de la cara realista; se reanuda al soltarlo
         if (IS_IOS) { ["simliVideo", "simliAudio"].forEach(id => { try { const el = $(id); if (el && el.srcObject && el.paused) el.play().catch(() => {}); } catch (e) {} }); }
-        const blob = new Blob(chunks, { type: r.mimeType || "audio/webm" });
+        const blob = new Blob(mine, { type: r.mimeType || "audio/webm" });
         let text = "";
         // Sin voz: menos de 1 s grabado o, si el medidor funciona (maxRms > 0), menos de 0,3 s con voz
         const noVoice = recSecs < 1 || (m && m.maxRms > 0 && m.voicedMs < 300);
@@ -2014,6 +2027,7 @@ function makeDictation() {
       try { return pending; } finally { pending.finally(() => { pending = null; }); }
     }
   };
+  return api;
 }
 
 window.claude = {
